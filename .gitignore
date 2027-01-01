@@ -7,29 +7,33 @@ __pycache__/
 venv/
 env/
 
-# Local runtime data & trained model artifacts
-backend/attendance.db
+# Personal face dataset, trained models, databases, exports & logs
+dataset/
+**/dataset/
+exports/
+**/exports/
+trainer.yml
+**/trainer.yml
 *.db
+*.sqlite
 *.sqlite3
-backend/trainer.yml
-backend/dataset/
-backend/exports/
-
-# Node / Frontend
-node_modules/
-frontend/dist/
-dist/
-.vite/
-npm-debug.log*
+attendance.csv
+**/attendance.csv
+*.log
 
 # Environment & secrets
 .env
 .env.*
 !.env.example
 
+# Node / Frontend (if added later)
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+
 # OS & editor files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-*.log

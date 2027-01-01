@@ -205,6 +205,7 @@ def set_security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
     return response
 
 
@@ -548,15 +549,17 @@ BASE = """<!DOCTYPE html>
   --sidebar-bg:#070e1a;
 }
 *{font-family:'Inter',sans-serif;}
-body{background:var(--bg);margin:0;color:var(--text-primary);}
-.sidebar{background:var(--sidebar-bg);width:var(--sidebar-w);min-height:100vh;position:fixed;top:0;left:0;display:flex;flex-direction:column;z-index:1000;box-shadow:4px 0 24px rgba(0,0,0,.3);transition:transform .3s ease;}
+html,body{background:var(--bg);margin:0;color:var(--text-primary);overflow-x:clip;-webkit-tap-highlight-color:transparent;}
+button,a,.btn,.nav-link{touch-action:manipulation;}
+.sidebar{background:var(--sidebar-bg);width:var(--sidebar-w);height:100vh;height:100dvh;position:fixed;top:0;left:0;display:flex;flex-direction:column;z-index:1050;box-shadow:4px 0 24px rgba(0,0,0,.3);transition:transform .3s ease;overscroll-behavior:contain;}
 .sidebar.collapsed{transform:translateX(calc(-1 * var(--sidebar-w)));}
-.sidebar-brand{padding:26px 22px 18px;border-bottom:1px solid rgba(255,255,255,.07);}
+.sidebar-brand{padding:26px 22px 18px;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;}
 .sidebar-brand .logo{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;}
 .sidebar-brand .logo .icon-wrap{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#a855f7);display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(99,102,241,.4);}
 .sidebar-brand .logo span{font-size:17px;font-weight:800;letter-spacing:-.3px;}
 .sidebar-brand .logo small{display:block;font-size:9.5px;color:#64748b;font-weight:400;}
-.sidebar-nav{padding:14px 10px;flex:1;overflow-y:auto;}
+.sidebar-close-btn{display:none;margin-left:auto;background:rgba(255,255,255,.08);border:none;color:#cbd5e1;width:34px;height:34px;border-radius:9px;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;cursor:pointer;}
+.sidebar-nav{padding:14px 10px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .nav-section-label{font-size:9.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:1.2px;padding:14px 12px 5px;}
 .nav-link{display:flex;align-items:center;gap:10px;color:#94a3b8;padding:10px 13px;border-radius:10px;margin-bottom:2px;font-size:13px;font-weight:500;text-decoration:none;transition:all .18s;background:none;border:none;width:100%;text-align:left;cursor:pointer;}
 .nav-link i{font-size:15px;width:17px;text-align:center;flex-shrink:0;}
@@ -565,24 +568,24 @@ body{background:var(--bg);margin:0;color:var(--text-primary);}
 .nav-link.green-link{color:#4ade80!important;}
 .nav-link.green-link:hover{background:rgba(34,197,94,.1);}
 .nav-badge{margin-left:auto;background:var(--warning);color:#fff;font-size:10px;border-radius:99px;padding:2px 7px;font-weight:700;}
-.sidebar-user{padding:12px 16px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:10px;}
+.sidebar-user{padding:12px 16px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:10px;flex-shrink:0;}
 .user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#a855f7);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:700;flex-shrink:0;}
 .user-info{flex:1;overflow:hidden;}
 .user-info .name{font-size:12px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .user-info .role-lbl{font-size:10px;color:#64748b;}
-.sidebar-action-btn{color:#64748b;font-size:15px;text-decoration:none;padding:4px 6px;border-radius:6px;background:none;border:none;cursor:pointer;}
+.sidebar-action-btn{color:#64748b;font-size:15px;text-decoration:none;padding:6px 8px;border-radius:8px;background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
 .sidebar-action-btn:hover{color:#ef4444;background:rgba(239,68,68,.12);}
-.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1040;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
 .sidebar-overlay.show{display:block;}
-.main{margin-left:var(--sidebar-w);min-height:100vh;transition:margin-left .3s ease;display:flex;flex-direction:column;}
+.main{margin-left:var(--sidebar-w);min-height:100vh;min-height:100dvh;transition:margin-left .3s ease;display:flex;flex-direction:column;overflow-x:clip;}
 .main.expanded{margin-left:0;}
-.topbar{background:var(--topbar-bg);padding:13px 26px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06);}
-.topbar-left{display:flex;align-items:center;gap:12px;}
-.hamburger-btn{background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:20px;padding:4px 8px;border-radius:8px;display:flex;align-items:center;}
+.topbar{background:var(--topbar-bg);padding:13px 26px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.topbar-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1;}
+.hamburger-btn{background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:21px;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .hamburger-btn:hover{background:var(--border-color);color:var(--text-primary);}
-.topbar-title{font-size:16px;font-weight:700;color:var(--text-primary);}
-.topbar-title small{display:block;font-size:10.5px;font-weight:400;color:var(--text-muted);}
-.topbar-right{display:flex;align-items:center;gap:8px;}
+.topbar-title{font-size:16px;font-weight:700;color:var(--text-primary);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-title small{display:block;font-size:10.5px;font-weight:400;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .badge-role{background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff;padding:5px 11px;border-radius:20px;font-size:10.5px;font-weight:600;}
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--success);animation:pulse 1.5s infinite;display:inline-block;margin-right:3px;}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
@@ -649,47 +652,121 @@ body{background:var(--bg);margin:0;color:var(--text-primary);}
 .btn-sm{font-size:11.5px;padding:5px 11px;}
 .input-group-text{background:var(--th-bg);border:1.5px solid var(--border-color);color:var(--text-muted);}
 .pw-wrap{position:relative;}
-.pw-toggle{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;z-index:5;padding:0;}
-.login-page{min-height:100vh;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 45%,#0f1b4c 70%,#0f172a 100%);display:flex;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden;}
-.login-card{background:rgba(255,255,255,.97);border-radius:24px;padding:40px;width:100%;max-width:440px;box-shadow:0 30px 60px rgba(0,0,0,.4);position:relative;z-index:1;color:#0f172a;}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:15px;z-index:5;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:0;}
+.login-page{min-height:100vh;min-height:100dvh;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 45%,#0f1b4c 70%,#0f172a 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px;position:relative;overflow-x:clip;overflow-y:auto;}
+.login-card{background:rgba(255,255,255,.97);border-radius:24px;padding:40px;width:100%;max-width:440px;box-shadow:0 30px 60px rgba(0,0,0,.4);position:relative;z-index:1;color:#0f172a;margin:auto 0;}
 .login-card .form-control,.login-card .form-select{background:#ffffff;color:#0f172a;border-color:#e2e8f0;}
 .login-card .form-label{color:#475569;}
 .login-logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,var(--accent),#a855f7);display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;margin:0 auto 20px;box-shadow:0 8px 20px rgba(99,102,241,.4);}
-.camera-frame{border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.2);position:relative;background:#0f172a;}
-.camera-frame video{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;}
-.camera-frame canvas.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-.camera-overlay{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.65);color:#fff;padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:600;display:flex;align-items:center;gap:5px;z-index:5;}
-.att-day{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;margin:2px;}
+.camera-frame{border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.2);position:relative;background:#0f172a;width:100%;}
+.camera-frame video{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;background:#0f172a;}
+.camera-frame img.cam-preview{display:none;width:100%;height:auto;max-height:260px;object-fit:contain;background:#0f172a;}
+.camera-frame canvas.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;}
+.camera-overlay{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.65);color:#fff;padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:600;display:flex;align-items:center;gap:5px;z-index:6;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+.camera-face-guide{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:3;}
+.camera-face-guide .oval{width:52%;max-width:210px;aspect-ratio:3/4;border:2.5px dashed rgba(255,255,255,.7);border-radius:50%;box-shadow:0 0 0 9999px rgba(15,23,42,.22);}
+.cam-status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:600;background:var(--th-bg);color:var(--text-secondary);border:1px solid var(--border-color);}
+.scan-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.cam-status-pill.ok{background:#dcfce7;color:#15803d;border-color:#bbf7d0;}
+.cam-status-pill.err{background:#fee2e2;color:#dc2626;border-color:#fca5a5;}
+.cam-status-pill.warn{background:#fef9c3;color:#a16207;border-color:#fde68a;}
+[data-theme="dark"] .cam-status-pill.ok{background:rgba(34,197,94,.16);color:#4ade80;border-color:rgba(34,197,94,.3);}
+[data-theme="dark"] .cam-status-pill.err{background:rgba(239,68,68,.16);color:#f87171;border-color:rgba(239,68,68,.3);}
+[data-theme="dark"] .cam-status-pill.warn{background:rgba(245,158,11,.16);color:#fbbf24;border-color:rgba(245,158,11,.3);}
+.table-responsive{-webkit-overflow-scrolling:touch;}
+.cal-table{table-layout:fixed;width:100%;}
+.att-day{width:100%;max-width:36px;aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;margin:0 auto;}
 .att-present{background:#dcfce7;color:#15803d;}
 .att-absent{background:#fee2e2;color:#dc2626;}
 .att-future{background:var(--th-bg);color:var(--text-muted);}
 [data-theme="dark"] .att-present{background:rgba(34,197,94,.2);color:#4ade80;}
 [data-theme="dark"] .att-absent{background:rgba(239,68,68,.18);color:#f87171;}
+.chart-wrap{position:relative;width:100%;height:240px;}
+.chart-wrap-tall{position:relative;width:100%;height:260px;}
 .progress{border-radius:99px;height:8px;background:var(--border-color);}
 .progress-bar{border-radius:99px;}
 .footer{padding:16px 28px;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;background:var(--card-bg);flex-wrap:wrap;gap:8px;}
 .footer span{font-size:11px;color:var(--text-muted);}
 code{background:var(--code-bg);color:var(--accent);padding:2px 7px;border-radius:5px;font-size:12px;}
 .install-app-btn{display:none;}
-@media print{.sidebar,.topbar,.no-print{display:none!important;}.main{margin-left:0!important;}.page-body{padding:0!important;}.card{box-shadow:none!important;}}
+.mobile-bottom-nav{display:none;}
+@media print{.sidebar,.topbar,.mobile-bottom-nav,.no-print{display:none!important;}.main{margin-left:0!important;}.page-body{padding:0!important;}.card{box-shadow:none!important;}}
 @media(max-width:768px){
-  .sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
+  .sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));width:min(82vw,290px);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
   .sidebar.mobile-open{transform:translateX(0);}
+  .sidebar-brand{padding:18px 18px 14px;}
+  .sidebar-brand .logo{gap:10px;}
+  .sidebar-close-btn{display:inline-flex;}
   .main{margin-left:0!important;}
-  .page-body{padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom));}
-  .topbar{padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));}
+  .page-body{padding:12px 12px 18px;}
+  .page-body .row.g-4{--bs-gutter-x:0.75rem;--bs-gutter-y:0.75rem;}
+  .card.p-4,.card .p-4{padding:15px!important;}
+  .card .p-4.pb-0{padding:15px 15px 0!important;}
+  .topbar{padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));}
   .topbar-title{font-size:15px;}
-  .stat-card{padding:16px;}
-  .stat-card .value{font-size:1.75rem;}
-  .login-page{padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));}
-  .login-card{padding:26px 22px;border-radius:20px;}
-  .notif-dropdown{position:fixed;right:12px;left:12px;top:60px;width:auto;}
-  .btn-mobile-lg{min-height:42px;}
-  #attPopupContainer{left:12px!important;right:12px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;}
+  .topbar-title small{font-size:10px;}
+  .notif-btn,.theme-toggle{min-width:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;}
+  .stat-card{padding:15px;border-radius:14px;}
+  .stat-card:hover{transform:none;}
+  .stat-card .icon{width:36px;height:36px;font-size:16px;margin-bottom:10px;border-radius:10px;}
+  .stat-card .bg-icon{font-size:56px;right:-6px;bottom:-6px;}
+  .stat-card .value{font-size:1.55rem;}
+  .stat-card .label{font-size:11px;line-height:1.25;}
+  .table thead th{padding:9px 10px;font-size:9.5px;white-space:nowrap;}
+  .table td{padding:9px 10px;font-size:12.5px;white-space:nowrap;}
+  .table td .d-flex{white-space:normal;}
+  .form-control,.form-select{font-size:16px;min-height:44px;padding:10px 12px;}
+  .btn-mobile-lg{min-height:44px;display:inline-flex;align-items:center;justify-content:center;}
+  .scan-controls{width:100%;}
+  .scan-controls .btn{flex:1 1 auto;}
+  .camera-frame video{max-height:60dvh;}
+  .chart-wrap{height:210px;}
+  .chart-wrap-tall{height:250px;}
+  .login-page{padding:14px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+  .login-card{padding:24px 18px;border-radius:20px;}
+  .login-logo{width:50px;height:50px;font-size:24px;margin-bottom:14px;}
+  .toast-container{top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;}
+  .toast-custom{min-width:0;width:100%;}
+  .notif-dropdown{position:fixed;right:12px;left:12px;top:calc(58px + env(safe-area-inset-top));width:auto;max-height:70dvh;overflow-y:auto;}
+  .footer{padding:14px 14px calc(78px + env(safe-area-inset-bottom));font-size:10.5px;flex-direction:column;text-align:center;}
+  #attPopupContainer{left:12px!important;right:12px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;}
+  .mobile-bottom-nav{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1020;
+    background:var(--topbar-bg);border-top:1px solid var(--border-color);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 20px rgba(0,0,0,.08);
+    justify-content:space-around;align-items:stretch;
+  }
+  .mobile-bottom-nav a,.mobile-bottom-nav button{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    background:none;border:none;color:var(--text-muted);text-decoration:none;
+    font-size:10px;font-weight:600;padding:4px 2px;border-radius:10px;position:relative;min-height:48px;
+  }
+  .mobile-bottom-nav a i,.mobile-bottom-nav button i{font-size:19px;line-height:1;}
+  .mobile-bottom-nav a.active{color:var(--accent);}
+  .mobile-bottom-nav a.scan-fab{color:#fff;}
+  .mobile-bottom-nav a.scan-fab .fab-ring{
+    width:44px;height:44px;border-radius:14px;
+    background:linear-gradient(135deg,var(--accent),#a855f7);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(99,102,241,.4);margin-top:-18px;border:3px solid var(--topbar-bg);
+  }
+  .mobile-bottom-nav a.scan-fab span{color:var(--accent);font-weight:700;margin-top:2px;}
+  .mobile-bottom-nav .mbn-badge{
+    position:absolute;top:2px;right:calc(50% - 18px);
+    background:var(--warning);color:#fff;font-size:9px;font-weight:700;
+    min-width:16px;height:16px;padding:0 4px;border-radius:99px;
+    display:flex;align-items:center;justify-content:center;border:1.5px solid var(--topbar-bg);
+  }
 }
-@media(max-width:480px){
+@media(max-width:576px){
   .topbar-clock{display:none;}
-  .footer{padding:14px 16px;font-size:10.5px;}
+  .btn-mobile-full{width:100%!important;}
+}
+@media(max-width:360px){
+  .stat-card .value{font-size:1.35rem;}
+  .att-day{font-size:10px;border-radius:6px;}
+  .mobile-bottom-nav a,.mobile-bottom-nav button{font-size:9.5px;}
 }
 </style>
 </head>
@@ -716,10 +793,13 @@ code{background:var(--code-bg);color:var(--accent);padding:2px 7px;border-radius
 
 <div class="sidebar" id="sidebar">
   <div class="sidebar-brand">
-    <a href="/dashboard" class="logo">
-      <div class="icon-wrap"><i class="bi bi-qr-code-scan"></i></div>
-      <div><span>SmartScan</span><small>Pote Patil College • Amravati</small></div>
-    </a>
+    <div class="d-flex align-items-center gap-2">
+      <a href="/dashboard" class="logo flex-fill" style="min-width:0">
+        <div class="icon-wrap"><i class="bi bi-qr-code-scan"></i></div>
+        <div style="min-width:0"><span>SmartScan</span><small>Pote Patil College • Amravati</small></div>
+      </a>
+      <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Close Menu"><i class="bi bi-x-lg"></i></button>
+    </div>
   </div>
   <div class="sidebar-nav">
     <div class="nav-section-label">Navigation</div>
@@ -803,6 +883,24 @@ code{background:var(--code-bg);color:var(--accent);padding:2px 7px;border-radius
     <span>SmartScan v2.1 &nbsp;|&nbsp; Cloud-Ready Face Recognition Attendance</span>
   </div>
 </div>
+
+<nav class="mobile-bottom-nav no-print" aria-label="Mobile Navigation">
+  <a href="/dashboard" class="{{'active' if title=='Dashboard'}}"><i class="bi bi-grid-1x2-fill"></i><span>Home</span></a>
+  {% if session.role == 'admin' %}
+  <a href="/manage_approvals" class="{{'active' if title=='Approvals'}}">
+    <i class="bi bi-shield-check-fill"></i><span>Approvals</span>
+    {% if pending_count and pending_count > 0 %}<span class="mbn-badge">{{pending_count}}</span>{% endif %}
+  </a>
+  <a href="/live_scanner" class="scan-fab {{'active' if title=='Scanner'}}">
+    <div class="fab-ring"><i class="bi bi-camera-video-fill"></i></div><span>Scan</span>
+  </a>
+  <a href="/records" class="{{'active' if title=='Records'}}"><i class="bi bi-journal-richtext"></i><span>Records</span></a>
+  {% else %}
+  <a href="/my_attendance" class="{{'active' if title=='My Attendance'}}"><i class="bi bi-calendar2-check-fill"></i><span>Attendance</span></a>
+  <a href="/profile" class="{{'active' if title=='Profile'}}"><i class="bi bi-person-circle"></i><span>Profile</span></a>
+  {% endif %}
+  <button type="button" onclick="toggleSidebar()" aria-label="More Menu"><i class="bi bi-list"></i><span>Menu</span></button>
+</nav>
 {% else %}
 {{ content | safe }}
 {% endif %}
@@ -831,8 +929,10 @@ setInterval(updateClock,1000); updateClock();
 })();
 function updateThemeBtn(){
   const btn=document.getElementById('themeBtn');
-  if(!btn) return;
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', dark ? '#0f172a' : '#6366f1');
+  if(!btn) return;
   btn.innerHTML=dark?'<i class="bi bi-sun-fill"></i>':'<i class="bi bi-moon-fill"></i>';
 }
 updateThemeBtn();
@@ -850,8 +950,9 @@ function toggleSidebar(){
   const o=document.getElementById('sidebarOverlay');
   if(!s) return;
   if(window.innerWidth<=768){
-    s.classList.toggle('mobile-open');
-    o.classList.toggle('show');
+    const open = s.classList.toggle('mobile-open');
+    o.classList.toggle('show', open);
+    document.body.style.overflow = open ? 'hidden' : '';
   } else {
     sidebarCollapsed=!sidebarCollapsed;
     s.classList.toggle('collapsed',sidebarCollapsed);
@@ -863,7 +964,153 @@ function closeSidebar(){
   const o=document.getElementById('sidebarOverlay');
   if(s) s.classList.remove('mobile-open');
   if(o) o.classList.remove('show');
+  document.body.style.overflow = '';
 }
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='Escape') closeSidebar();
+});
+window.addEventListener('resize',()=>{
+  if(window.innerWidth>768){
+    const o=document.getElementById('sidebarOverlay');
+    const s=document.getElementById('sidebar');
+    if(s) s.classList.remove('mobile-open');
+    if(o) o.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+});
+const SmartCam = {
+  isInAppBrowser(){
+    return /FBAN|FBAV|Instagram|WhatsApp|Line\\/|MicroMessenger|wv\\)/i.test(navigator.userAgent || '');
+  },
+  isSupported(){
+    return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+  },
+  async queryPermission(){
+    try {
+      if(navigator.permissions && typeof navigator.permissions.query === 'function'){
+        const res = await navigator.permissions.query({ name: 'camera' });
+        return res.state || 'unknown';
+      }
+    } catch(_){}
+    return 'unknown';
+  },
+  describeError(err){
+    const name = (err && err.name) || '';
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+    const isAndroid = /android/i.test(navigator.userAgent || '');
+    if(!window.isSecureContext){
+      return {
+        title: 'HTTPS Required for Mobile Camera',
+        detail: 'Mobile browsers block live camera on plain HTTP (except localhost). Open SmartScan over HTTPS (for example https://vai18bhav.pythonanywhere.com/) to enable camera access.',
+        canRetry: false,
+        kind: 'warning'
+      };
+    }
+    if(SmartCam.isInAppBrowser()){
+      return {
+        title: 'Open in ' + (isIos ? 'Safari' : 'Chrome'),
+        detail: 'In-app browsers (WhatsApp, Instagram, etc.) often block camera access. Open this link in ' + (isIos ? 'Safari' : 'Chrome') + ' and allow Camera permission.',
+        canRetry: true,
+        kind: 'warning'
+      };
+    }
+    if(name === 'NotSupportedError'){
+      return {
+        title: 'Camera Not Supported',
+        detail: 'This browser does not support live camera access. Please update or open SmartScan in Chrome (Android) or Safari (iPhone/iPad).',
+        canRetry: false,
+        kind: 'warning'
+      };
+    }
+    if(name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'){
+      let guide = 'Allow Camera permission in your browser site settings, then tap Retry.';
+      if(isIos){
+        guide = 'On iPhone/iPad: tap the AA / Page Settings icon in Safari’s address bar → Website Settings → Camera → Allow (or iOS Settings → Safari → Camera → Allow). Then tap Retry.';
+      } else if(isAndroid){
+        guide = 'On Android: tap the lock / tune icon next to the URL → Permissions → Camera → Allow. If installed as an app, open Phone Settings → Apps → SmartScan/Chrome → Permissions → Camera → Allow. Then tap Retry.';
+      }
+      return { title: 'Camera Permission Blocked', detail: guide, canRetry: true, kind: 'danger' };
+    }
+    if(name === 'NotFoundError' || name === 'DevicesNotFoundError'){
+      return { title: 'No Camera Found', detail: 'No usable camera was detected. Try switching Front/Rear camera or check device permissions.', canRetry: true, kind: 'warning' };
+    }
+    if(name === 'NotReadableError' || name === 'TrackStartError'){
+      return { title: 'Camera Currently Busy', detail: 'Another app or tab is using the camera. Close other camera apps and tap Retry.', canRetry: true, kind: 'warning' };
+    }
+    if(name === 'AbortError'){
+      return { title: 'Camera Interrupted', detail: 'The camera could not finish starting. Tap Retry to open it again.', canRetry: true, kind: 'warning' };
+    }
+    return { title: 'Unable to Open Camera', detail: (err && err.message) ? err.message : 'Unexpected camera error. Tap Retry.', canRetry: true, kind: 'danger' };
+  },
+  wait(ms){ return new Promise(r => setTimeout(r, ms)); },
+  stopStream(stream, videoEl){
+    if(stream){
+      stream.getTracks().forEach(t => { try { t.stop(); } catch(_){} });
+    }
+    if(videoEl){
+      try { videoEl.pause(); } catch(_){}
+      videoEl.srcObject = null;
+    }
+  },
+  async openStream(facingMode, idealW, idealH){
+    if(!window.isSecureContext){
+      const e = new Error('Camera requires HTTPS or localhost.');
+      e.name = 'SecurityError';
+      throw e;
+    }
+    if(!SmartCam.isSupported()){
+      const e = new Error('Live camera API unavailable in this browser.');
+      e.name = 'NotSupportedError';
+      throw e;
+    }
+    const attempts = [
+      { video: { facingMode: { ideal: facingMode }, width: { ideal: idealW }, height: { ideal: idealH } }, audio: false },
+      { video: { facingMode: { ideal: facingMode } }, audio: false },
+      { video: true, audio: false }
+    ];
+    let lastErr = null;
+    for(const constraints of attempts){
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch(err){
+        lastErr = err;
+        const n = (err && err.name) || '';
+        if(n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError'){
+          throw err;
+        }
+      }
+    }
+    throw lastErr || new Error('Unable to access camera.');
+  },
+  getActualFacing(stream, fallback){
+    try {
+      const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+      const settings = track && track.getSettings ? track.getSettings() : null;
+      if(settings && (settings.facingMode === 'user' || settings.facingMode === 'environment')){
+        return settings.facingMode;
+      }
+    } catch(_){}
+    return fallback;
+  },
+  async attachVideo(videoEl, stream, actualFacing){
+    videoEl.setAttribute('playsinline', '');
+    videoEl.setAttribute('webkit-playsinline', '');
+    videoEl.setAttribute('autoplay', '');
+    videoEl.setAttribute('muted', '');
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    videoEl.srcObject = stream;
+    videoEl.style.transform = actualFacing === 'user' ? 'scaleX(-1)' : 'none';
+    await new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if(!done){ done = true; resolve(); } };
+      if(videoEl.readyState >= 1) return finish();
+      videoEl.addEventListener('loadedmetadata', finish, { once: true });
+      setTimeout(finish, 1500);
+    });
+    await videoEl.play();
+  }
+};
 let notifOpen=false;
 function toggleNotif(){
   const dd=document.getElementById('notifDropdown');
@@ -946,14 +1193,15 @@ document.addEventListener('click',async(e)=>{
   const btn=e.target.closest('[data-install-app]');
   if(!btn) return;
   if(deferredInstallPrompt){
+    if(window.innerWidth<=768) closeSidebar();
     deferredInstallPrompt.prompt();
     await deferredInstallPrompt.userChoice;
     deferredInstallPrompt=null;
     btn.style.display='none';
   } else if(isIos){
-    alert('To install SmartScan on iPhone/iPad:\n1. Tap the Share button in Safari.\n2. Tap "Add to Home Screen".\n3. Tap "Add".');
+    alert('To install SmartScan on iPhone/iPad:\\n1. Tap the Share button in Safari.\\n2. Tap "Add to Home Screen".\\n3. Tap "Add".');
   } else {
-    alert('To install SmartScan:\nOpen your browser menu and tap "Install app" or "Add to Home screen".');
+    alert('To install SmartScan:\\nOpen your browser menu and tap "Install app" or "Add to Home screen".');
   }
 });
 </script>
@@ -1061,10 +1309,10 @@ def login():
             <div class="input-group pw-wrap">
               <span class="input-group-text" style="border-radius:10px 0 0 10px;border-right:0"><i class="bi bi-lock"></i></span>
               <input type="password" name="pw" id="loginPw" class="form-control" placeholder="Enter password" style="border-left:0;border-radius:0 10px 10px 0;padding-right:40px" required>
-              <button type="button" class="pw-toggle" data-toggle-pw="loginPw" style="right:14px" onclick="togglePw('loginPw')"><i class="bi bi-eye"></i></button>
+              <button type="button" class="pw-toggle" data-toggle-pw="loginPw" style="right:6px" onclick="togglePw('loginPw')"><i class="bi bi-eye"></i></button>
             </div>
           </div>
-          <button class="btn btn-primary w-100 py-2" style="font-size:14px;font-weight:700">Sign In &nbsp;<i class="bi bi-arrow-right"></i></button>
+          <button class="btn btn-primary w-100 py-2 btn-mobile-lg" style="font-size:14px;font-weight:700">Sign In &nbsp;<i class="bi bi-arrow-right"></i></button>
         </form>
         <div class="mt-4 text-center" style="font-size:12.5px;color:#64748b">
           New student? <a href="/student_register" style="color:#6366f1;font-weight:600">Register here →</a>
@@ -1174,36 +1422,57 @@ def student_register():
           </div>
 
           <div class="mt-3 p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
               <span style="font-size:12px;font-weight:700;color:#334155"><i class="bi bi-camera-fill me-1"></i>Face Capture</span>
-              <span id="captureCount" style="font-size:11.5px;font-weight:600;color:#6366f1">0 / 30 captured</span>
+              <div class="d-flex align-items-center gap-2">
+                <span id="regCamStatus" class="cam-status-pill">Ready</span>
+                <span id="captureCount" style="font-size:11.5px;font-weight:700;color:#6366f1">0 / 30</span>
+              </div>
             </div>
-            <div class="camera-frame mb-2" style="min-height:190px;display:flex;align-items:center;justify-content:center">
-              <video id="regVideo" autoplay playsinline muted style="display:none;max-height:240px"></video>
-              <div id="regCamHint" style="color:#94a3b8;font-size:12px;padding:28px;text-align:center">
+            <div id="regCamError" class="alert py-2 px-3 mb-2" style="display:none;font-size:12px">
+              <strong id="regCamErrorTitle" class="d-block mb-1"></strong>
+              <span id="regCamErrorDetail"></span>
+              <div class="mt-2 d-flex gap-2 flex-wrap">
+                <button type="button" id="retryRegCamBtn" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-clockwise me-1"></i>Retry Camera</button>
+              </div>
+            </div>
+            <div class="camera-frame mb-2" style="min-height:200px;display:flex;align-items:center;justify-content:center">
+              <div class="camera-face-guide" id="regFaceGuide"><div class="oval"></div></div>
+              <video id="regVideo" autoplay playsinline webkit-playsinline muted style="display:none;max-height:300px"></video>
+              <img id="regPreview" class="cam-preview" alt="Captured preview">
+              <div id="regCamHint" style="color:#94a3b8;font-size:12px;padding:28px 18px;text-align:center">
                 <i class="bi bi-camera-video fs-2 d-block mb-2"></i>
-                Click <strong>Start Camera & Capture</strong> below.<br>Look straight ahead with good lighting.
+                Tap <strong>Start Camera &amp; Capture</strong> below.<br>Allow camera access when prompted and look straight ahead.
               </div>
             </div>
             <div class="progress mb-2" style="height:8px;background:#e2e8f0">
               <div id="captureBar" class="progress-bar bg-success" style="width:0%"></div>
             </div>
             <div class="d-flex gap-2 flex-wrap">
-              <button type="button" id="startCaptureBtn" class="btn btn-outline-primary btn-sm flex-fill btn-mobile-lg">
-                <i class="bi bi-camera-fill me-1"></i>Start Camera & Capture
+              <button type="button" id="startCaptureBtn" class="btn btn-primary btn-sm flex-fill btn-mobile-lg">
+                <i class="bi bi-camera-fill me-1"></i>Start Camera &amp; Capture
               </button>
               <button type="button" id="switchRegCamBtn" class="btn btn-outline-secondary btn-sm btn-mobile-lg" title="Switch Front / Rear Camera">
-                <i class="bi bi-arrow-repeat"></i>
+                <i class="bi bi-arrow-repeat me-1"></i><span id="regCamLabel">Front</span>
               </button>
               <button type="button" id="retakeBtn" class="btn btn-outline-secondary btn-sm btn-mobile-lg" style="display:none">
-                Retake
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Retake
               </button>
+            </div>
+            <div class="mt-2 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap gap-2" style="border-color:#e2e8f0!important">
+              <small style="font-size:11px;color:#64748b">Or use phone camera / gallery (min 5 photos):</small>
+              <div class="d-flex gap-2">
+                <input type="file" id="nativeCamInput" accept="image/*" capture="user" class="d-none">
+                <input type="file" id="galleryInput" accept="image/*" multiple class="d-none">
+                <button type="button" id="nativeCamBtn" class="btn btn-outline-primary btn-sm"><i class="bi bi-camera me-1"></i>Take Photo</button>
+                <button type="button" id="galleryBtn" class="btn btn-outline-secondary btn-sm"><i class="bi bi-images me-1"></i>Photos</button>
+              </div>
             </div>
           </div>
 
           <div id="regAlert" class="alert mt-3 mb-0" style="display:none;font-size:12.5px"></div>
 
-          <button type="submit" id="submitRegBtn" class="btn btn-success w-100 py-2 mt-3" style="font-size:14px;font-weight:700" disabled>
+          <button type="submit" id="submitRegBtn" class="btn btn-success w-100 py-2 mt-3 btn-mobile-lg" style="font-size:14px;font-weight:700" disabled>
             <i class="bi bi-person-check me-2"></i>Complete Registration
           </button>
         </form>
@@ -1215,90 +1484,270 @@ def student_register():
     scripts = """<script>
     let regStream = null;
     let regFacingMode = 'user';
+    let regActualFacing = 'user';
     let capturedFrames = [];
     let captureTimer = null;
+    let startDelayTimer = null;
+    let regBusy = false;
     const TARGET_FRAMES = 30;
+    const MIN_FRAMES = 5;
+
     const video = document.getElementById('regVideo');
+    const previewImg = document.getElementById('regPreview');
     const hint = document.getElementById('regCamHint');
+    const faceGuide = document.getElementById('regFaceGuide');
+    const statusPill = document.getElementById('regCamStatus');
     const countEl = document.getElementById('captureCount');
     const barEl = document.getElementById('captureBar');
     const startBtn = document.getElementById('startCaptureBtn');
     const switchCamBtn = document.getElementById('switchRegCamBtn');
+    const regCamLabel = document.getElementById('regCamLabel');
     const retakeBtn = document.getElementById('retakeBtn');
     const submitBtn = document.getElementById('submitRegBtn');
     const alertBox = document.getElementById('regAlert');
+    const camErrorBox = document.getElementById('regCamError');
+    const camErrorTitle = document.getElementById('regCamErrorTitle');
+    const camErrorDetail = document.getElementById('regCamErrorDetail');
+    const retryRegCamBtn = document.getElementById('retryRegCamBtn');
+    const nativeCamInput = document.getElementById('nativeCamInput');
+    const galleryInput = document.getElementById('galleryInput');
+    const nativeCamBtn = document.getElementById('nativeCamBtn');
+    const galleryBtn = document.getElementById('galleryBtn');
 
+    function setRegStatus(text, cls){
+      statusPill.textContent = text;
+      statusPill.className = 'cam-status-pill' + (cls ? ' ' + cls : '');
+    }
     function showRegAlert(msg, kind){
       alertBox.className = 'alert mt-3 mb-0 alert-' + kind;
       alertBox.textContent = msg;
       alertBox.style.display = 'block';
     }
-    function stopRegCamera(){
-      if(captureTimer){ clearInterval(captureTimer); captureTimer = null; }
-      if(regStream){
-        regStream.getTracks().forEach(t => t.stop());
-        regStream = null;
-      }
-      video.srcObject = null;
+    function showRegCamError(info){
+      camErrorBox.className = 'alert py-2 px-3 mb-2 alert-' + (info.kind || 'danger');
+      camErrorTitle.textContent = info.title;
+      camErrorDetail.textContent = info.detail;
+      retryRegCamBtn.style.display = info.canRetry === false ? 'none' : 'inline-flex';
+      camErrorBox.style.display = 'block';
     }
-    window.addEventListener('beforeunload', stopRegCamera);
+    function hideRegCamError(){
+      camErrorBox.style.display = 'none';
+    }
+    function updateProgress(){
+      const n = capturedFrames.length;
+      countEl.textContent = `${n} / ${TARGET_FRAMES}`;
+      barEl.style.width = `${Math.min(100, Math.round((n / TARGET_FRAMES) * 100))}%`;
+      submitBtn.disabled = n < MIN_FRAMES;
+      retakeBtn.style.display = n > 0 ? 'inline-flex' : 'none';
+    }
+    function stopRegCamera(keepPreview){
+      if(startDelayTimer){ clearTimeout(startDelayTimer); startDelayTimer = null; }
+      if(captureTimer){ clearInterval(captureTimer); captureTimer = null; }
+      faceGuide.style.display = 'none';
+      const s = regStream;
+      regStream = null;
+      SmartCam.stopStream(s, video);
+      if(!keepPreview){
+        video.style.display = 'none';
+      }
+    }
+    window.addEventListener('beforeunload', () => stopRegCamera(false));
+    document.addEventListener('visibilitychange', () => {
+      if(document.hidden && regStream){
+        stopRegCamera(false);
+        previewImg.style.display = capturedFrames.length ? 'block' : 'none';
+        hint.style.display = capturedFrames.length ? 'none' : 'block';
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Start Camera &amp; Capture';
+        setRegStatus('Paused', 'warn');
+        updateProgress();
+      }
+    });
+
+    (async () => {
+      if(!window.isSecureContext){
+        setRegStatus('HTTPS needed', 'warn');
+        showRegCamError(SmartCam.describeError({ name: 'SecurityError' }));
+      } else if(SmartCam.isInAppBrowser()){
+        setRegStatus('In-app browser', 'warn');
+        showRegCamError(SmartCam.describeError({ name: 'Unknown' }));
+      } else {
+        const perm = await SmartCam.queryPermission();
+        if(perm === 'denied'){
+          setRegStatus('Blocked', 'err');
+          showRegCamError(SmartCam.describeError({ name: 'NotAllowedError' }));
+        } else if(perm === 'granted'){
+          setRegStatus('Allowed', 'ok');
+        }
+      }
+    })();
 
     async function startCapture(){
+      if(regBusy) return;
+      regBusy = true;
       alertBox.style.display = 'none';
-      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-        showRegAlert('Your browser does not support webcam access here. Use HTTPS or localhost.', 'danger');
-        return;
-      }
+      hideRegCamError();
+      stopRegCamera(false);
+      await SmartCam.wait(120);
+
       capturedFrames = [];
-      countEl.textContent = `0 / ${TARGET_FRAMES} captured`;
-      barEl.style.width = '0%';
-      submitBtn.disabled = true;
+      updateProgress();
+      previewImg.style.display = 'none';
       startBtn.disabled = true;
-      retakeBtn.style.display = 'none';
+      startBtn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Starting...';
+      switchCamBtn.disabled = true;
+      setRegStatus('Requesting...', 'warn');
 
       try {
-        regStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: regFacingMode, width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
-        video.srcObject = regStream;
-        await video.play();
+        regStream = await SmartCam.openStream(regFacingMode, 640, 480);
+        regActualFacing = SmartCam.getActualFacing(regStream, regFacingMode);
+        const track = regStream.getVideoTracks()[0];
+        if(track){
+          track.addEventListener('ended', () => {
+            if(regStream){
+              stopRegCamera(false);
+              if(capturedFrames.length < MIN_FRAMES){
+                hint.style.display = 'block';
+                setRegStatus('Interrupted', 'warn');
+                showRegAlert('Camera stopped unexpectedly. Tap Start Camera & Capture to resume.', 'warning');
+              }
+              startBtn.disabled = false;
+              switchCamBtn.disabled = false;
+            }
+          });
+        }
+        await SmartCam.attachVideo(video, regStream, regActualFacing);
         hint.style.display = 'none';
         video.style.display = 'block';
+        faceGuide.style.display = 'flex';
+        setRegStatus('Active (' + (regActualFacing === 'user' ? 'Front' : 'Rear') + ')', 'ok');
       } catch(err){
+        stopRegCamera(false);
+        video.style.display = 'none';
+        hint.style.display = 'block';
         startBtn.disabled = false;
-        showRegAlert('Camera permission denied or no webcam found: ' + err.message, 'danger');
+        startBtn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Start Camera &amp; Capture';
+        switchCamBtn.disabled = false;
+        regBusy = false;
+        setRegStatus('Blocked', 'err');
+        showRegCamError(SmartCam.describeError(err));
         return;
       }
 
+      switchCamBtn.disabled = false;
+      startBtn.innerHTML = '<i class="bi bi-record-circle me-1"></i>Capturing...';
+      regBusy = false;
+
       const canvas = document.createElement('canvas');
-      captureTimer = setInterval(() => {
-        if(!video.videoWidth || !video.videoHeight) return;
-        const w = 320;
-        const h = Math.round(video.videoHeight * (w / video.videoWidth));
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(video, 0, 0, w, h);
-        capturedFrames.push(canvas.toDataURL('image/jpeg', 0.72));
-        const n = capturedFrames.length;
-        countEl.textContent = `${n} / ${TARGET_FRAMES} captured`;
-        barEl.style.width = `${Math.min(100, Math.round((n / TARGET_FRAMES) * 100))}%`;
-        if(n >= TARGET_FRAMES){
-          stopRegCamera();
-          startBtn.disabled = false;
-          startBtn.textContent = 'Captured!';
-          retakeBtn.style.display = 'inline-block';
-          submitBtn.disabled = false;
-          showRegAlert('30 snapshots captured! Review your details and click Complete Registration.', 'info');
+      startDelayTimer = setTimeout(() => {
+        if(!regStream) return;
+        captureTimer = setInterval(() => {
+          if(!regStream || !video.videoWidth || !video.videoHeight) return;
+          const w = 320;
+          const h = Math.round(video.videoHeight * (w / video.videoWidth));
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          capturedFrames.push(dataUrl);
+          updateProgress();
+          if(capturedFrames.length >= TARGET_FRAMES){
+            previewImg.src = dataUrl;
+            previewImg.style.transform = regActualFacing === 'user' ? 'scaleX(-1)' : 'none';
+            stopRegCamera(false);
+            video.style.display = 'none';
+            previewImg.style.display = 'block';
+            hint.style.display = 'none';
+            startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Captured!';
+            setRegStatus('Done', 'ok');
+            showRegAlert('30 snapshots captured! Review your details and tap Complete Registration.', 'info');
+          }
+        }, 120);
+      }, 650);
+    }
+
+    function fileToResizedDataUrl(file){
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read photo.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.onload = () => {
+            const maxDim = 480;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if(!w || !h) return reject(new Error('Invalid image size.'));
+            if(w > h && w > maxDim){ h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else if(h >= w && h > maxDim){ w = Math.round(w * (maxDim / h)); h = maxDim; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoFiles(fileList){
+      if(!fileList || !fileList.length) return;
+      stopRegCamera(false);
+      let added = 0;
+      for(const file of Array.from(fileList)){
+        if(capturedFrames.length >= TARGET_FRAMES) break;
+        try {
+          const url = await fileToResizedDataUrl(file);
+          capturedFrames.push(url);
+          previewImg.src = url;
+          previewImg.style.transform = 'none';
+          added++;
+        } catch(_){}
+      }
+      if(added > 0){
+        hint.style.display = 'none';
+        video.style.display = 'none';
+        previewImg.style.display = 'block';
+        updateProgress();
+        setRegStatus(capturedFrames.length >= MIN_FRAMES ? 'Photos ready' : 'Add more', capturedFrames.length >= MIN_FRAMES ? 'ok' : 'warn');
+        if(capturedFrames.length < MIN_FRAMES){
+          showRegAlert(`Added ${added} photo(s). Take or select at least ${MIN_FRAMES - capturedFrames.length} more clear face photo(s).`, 'warning');
+        } else {
+          showRegAlert(`${capturedFrames.length} photo(s) ready! You can tap Complete Registration or add more photos for higher accuracy.`, 'info');
         }
-      }, 120);
+      }
+      nativeCamInput.value = '';
+      galleryInput.value = '';
     }
 
     startBtn.addEventListener('click', startCapture);
-    switchCamBtn.addEventListener('click', () => {
+    retryRegCamBtn.addEventListener('click', startCapture);
+    nativeCamBtn.addEventListener('click', () => nativeCamInput.click());
+    galleryBtn.addEventListener('click', () => galleryInput.click());
+    nativeCamInput.addEventListener('change', (e) => handlePhotoFiles(e.target.files));
+    galleryInput.addEventListener('change', (e) => handlePhotoFiles(e.target.files));
+
+    switchCamBtn.addEventListener('click', async () => {
       regFacingMode = regFacingMode === 'user' ? 'environment' : 'user';
-      showRegAlert('Camera switched to ' + (regFacingMode === 'user' ? 'front' : 'rear') + ' camera.', 'info');
-      if(regStream){ stopRegCamera(); startCapture(); }
+      regCamLabel.textContent = regFacingMode === 'user' ? 'Front' : 'Rear';
+      nativeCamInput.setAttribute('capture', regFacingMode);
+      if(regStream){
+        stopRegCamera(false);
+        await SmartCam.wait(220);
+        await startCapture();
+      } else {
+        showRegAlert('Next capture will use the ' + (regFacingMode === 'user' ? 'front' : 'rear') + ' camera.', 'info');
+      }
     });
     retakeBtn.addEventListener('click', () => {
-      startBtn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Start Camera & Capture';
+      capturedFrames = [];
+      updateProgress();
+      previewImg.style.display = 'none';
+      hint.style.display = 'block';
+      startBtn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Start Camera &amp; Capture';
       startCapture();
     });
 
@@ -1517,7 +1966,7 @@ def profile():
             <div class="mb-3"><label class="form-label">Current Password</label><div class="pw-wrap"><input type="password" name="cur_pw" id="curPw" class="form-control" placeholder="Enter current password" style="padding-right:40px" required><button type="button" class="pw-toggle" data-toggle-pw="curPw" onclick="togglePw('curPw')"><i class="bi bi-eye"></i></button></div></div>
             <div class="mb-3"><label class="form-label">New Password</label><div class="pw-wrap"><input type="password" name="new_pw" id="newPw" class="form-control" placeholder="Min 6 characters" minlength="6" style="padding-right:40px" required><button type="button" class="pw-toggle" data-toggle-pw="newPw" onclick="togglePw('newPw')"><i class="bi bi-eye"></i></button></div></div>
             <div class="mb-4"><label class="form-label">Confirm New Password</label><div class="pw-wrap"><input type="password" name="conf_pw" id="confPw" class="form-control" placeholder="Repeat new password" minlength="6" style="padding-right:40px" required><button type="button" class="pw-toggle" data-toggle-pw="confPw" onclick="togglePw('confPw')"><i class="bi bi-eye"></i></button></div></div>
-            <button class="btn btn-primary px-4"><i class="bi bi-shield-lock me-2"></i>Update Password</button>
+            <button class="btn btn-primary px-4 btn-mobile-full btn-mobile-lg"><i class="bi bi-shield-lock me-2"></i>Update Password</button>
           </form>
         </div>
       </div>
@@ -1600,22 +2049,22 @@ def dashboard():
               </div>
               <div class="col-md-8">
                 <div class="card p-4 mb-4">
-                  <div class="d-flex align-items-center gap-3 flex-wrap">
-                    <div style="position:relative;width:140px;height:140px;flex-shrink:0">
+                  <div class="d-flex align-items-center justify-content-center justify-content-sm-start gap-3 flex-wrap text-center text-sm-start">
+                    <div style="position:relative;width:136px;height:136px;flex-shrink:0">
                       <canvas id="myDonut"></canvas>
                       <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none">
                         <div style="font-size:20px;font-weight:800;color:var(--text-primary)">{pct}%</div>
                         <div style="font-size:10px;color:var(--text-muted)">Rate</div>
                       </div>
                     </div>
-                    <div class="flex-fill">
+                    <div class="flex-fill" style="min-width:160px">
                       <h6 style="font-weight:700;color:var(--text-primary)">{h(today_dt.strftime('%B %Y'))} Summary</h6>
                       <p class="mb-1" style="font-size:13px;color:var(--text-secondary)">Present: <strong style="color:#15803d">{month_present}</strong> &nbsp;|&nbsp; Absent: <strong style="color:#dc2626">{month_absent}</strong> &nbsp;|&nbsp; Days so far: <strong>{total_working}</strong></p>
                     </div>
                   </div>
                 </div>
                 <div class="card table-card">
-                  <div class="d-flex align-items-center justify-content-between p-4 pb-0">
+                  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-4 pb-0">
                     <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">Recent Attendance</h6>
                     <a href="/my_attendance" class="btn btn-sm btn-outline-primary">View All</a>
                   </div>
@@ -1681,11 +2130,11 @@ def dashboard():
     <div class="row g-4 mb-4">
       <div class="col-md-7">
         <div class="card p-4 h-100">
-          <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
             <div><h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">7-Day Attendance Trend</h6><small style="color:var(--text-muted)">Unique students present per day</small></div>
             <a href="/analytics" class="btn btn-sm btn-outline-primary no-print">View Analytics</a>
           </div>
-          <canvas id="barChart" height="165"></canvas>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
         </div>
       </div>
       <div class="col-md-5">
@@ -1721,7 +2170,7 @@ def dashboard():
       </div>
       <div class="col-md-8">
         <div class="card table-card">
-          <div class="d-flex align-items-center justify-content-between p-4 pb-0">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-4 pb-0">
             <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">Recent Attendance Logs</h6>
             <div class="d-flex gap-2">
               <button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer me-1"></i>Print</button>
@@ -1745,7 +2194,7 @@ def dashboard():
     new Chart(barCtx, {{
       type:'bar',
       data:{{labels:{j(bar_labels)},datasets:[{{label:'Present',data:{j(bar_counts)},backgroundColor:grad,borderColor:'#6366f1',borderWidth:2,borderRadius:8,borderSkipped:false}}]}},
-      options:{{responsive:true,plugins:{{legend:{{display:false}}}},scales:{{y:{{beginAtZero:true,ticks:{{stepSize:1,color:'#94a3b8'}}}},x:{{grid:{{display:false}},ticks:{{color:'#94a3b8'}}}}}}}}
+      options:{{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}}}},scales:{{y:{{beginAtZero:true,ticks:{{stepSize:1,color:'#94a3b8'}}}},x:{{grid:{{display:false}},ticks:{{color:'#94a3b8'}}}}}}}}
     }});
     new Chart(document.getElementById('donutChart').getContext('2d'), {{
       type:'doughnut',
@@ -1814,31 +2263,33 @@ def my_attendance():
     )
     content = f"""
     <div class="row g-4 mb-4">
-      <div class="col-md-4"><div class="stat-card purple"><div class="value">{len(present_dates)}</div><div class="label">Days Present this Month</div></div></div>
-      <div class="col-md-4"><div class="stat-card rose"><div class="value">{absent_count}</div><div class="label">Days Absent this Month</div></div></div>
-      <div class="col-md-4"><div class="stat-card {'green' if pct >= 75 else 'orange'}"><div class="value">{pct}%</div><div class="label">Attendance Rate</div></div></div>
+      <div class="col-6 col-md-4"><div class="stat-card purple"><div class="value">{len(present_dates)}</div><div class="label">Days Present this Month</div></div></div>
+      <div class="col-6 col-md-4"><div class="stat-card rose"><div class="value">{absent_count}</div><div class="label">Days Absent this Month</div></div></div>
+      <div class="col-12 col-md-4"><div class="stat-card {'green' if pct >= 75 else 'orange'}"><div class="value">{pct}%</div><div class="label">Attendance Rate</div></div></div>
     </div>
     <div class="row g-4">
       <div class="col-md-5">
         <div class="card p-4">
           <div class="d-flex align-items-center justify-content-between mb-3">
-            <a href="/my_attendance?month={prev_m}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+            <a href="/my_attendance?month={prev_m}" class="btn btn-sm btn-outline-secondary btn-mobile-lg" style="min-width:38px"><i class="bi bi-chevron-left"></i></a>
             <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">{h(month_dt.strftime('%B %Y'))}</h6>
-            <a href="/my_attendance?month={next_m}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+            <a href="/my_attendance?month={next_m}" class="btn btn-sm btn-outline-secondary btn-mobile-lg" style="min-width:38px"><i class="bi bi-chevron-right"></i></a>
           </div>
-          <table class="w-100"><thead><tr>{day_headers}</tr></thead><tbody><tr>{cal_cells}</tr></tbody></table>
+          <table class="cal-table"><thead><tr>{day_headers}</tr></thead><tbody><tr>{cal_cells}</tr></tbody></table>
         </div>
       </div>
       <div class="col-md-7">
         <div class="card p-4 mb-4">
-          <div class="row align-items-center">
-            <div class="col-5" style="position:relative;height:150px">
-              <canvas id="myDonut"></canvas>
-              <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none">
-                <div style="font-size:20px;font-weight:800;color:var(--text-primary)">{pct}%</div>
+          <div class="row g-3 align-items-center">
+            <div class="col-12 col-sm-5 d-flex justify-content-center">
+              <div style="position:relative;width:140px;height:140px">
+                <canvas id="myDonut"></canvas>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none">
+                  <div style="font-size:20px;font-weight:800;color:var(--text-primary)">{pct}%</div>
+                </div>
               </div>
             </div>
-            <div class="col-7">
+            <div class="col-12 col-sm-7 text-center text-sm-start">
               <h6 style="font-weight:700;color:var(--text-primary)">{h(month_dt.strftime('%B %Y'))} Summary</h6>
               <div class="progress mb-2"><div class="progress-bar" style="width:{pct}%;background:{pct_color}"></div></div>
               <small style="color:var(--text-secondary)">Present: <strong>{len(present_dates)}</strong> &bull; Absent: <strong>{absent_count}</strong></small>
@@ -1846,8 +2297,8 @@ def my_attendance():
           </div>
         </div>
         <div class="card table-card">
-          <div class="p-4 pb-0 d-flex justify-content-between align-items-center">
-            <h6 style="font-weight:700;color:var(--text-primary)">Log — {h(month_dt.strftime('%B %Y'))}</h6>
+          <div class="p-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">Log — {h(month_dt.strftime('%B %Y'))}</h6>
             <button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer me-1"></i>Print</button>
           </div>
           <div class="p-4 table-responsive">
@@ -1889,8 +2340,10 @@ def manage_approvals():
               <td>{h(u['email']) or '<span style="color:var(--text-muted)">—</span>'}</td>
               <td><span class="status-badge status-pending">Pending</span></td>
               <td>
-                <form method="POST" action="/approve/{u['id']}" class="d-inline">{csrf_input()}<button type="submit" class="btn btn-sm btn-success me-1"><i class="bi bi-check-lg me-1"></i>Approve</button></form>
-                <form method="POST" action="/reject/{u['id']}" class="d-inline">{csrf_input()}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button></form>
+                <div class="d-flex gap-1 flex-nowrap">
+                  <form method="POST" action="/approve/{u['id']}" class="d-inline">{csrf_input()}<button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Approve</button></form>
+                  <form method="POST" action="/reject/{u['id']}" class="d-inline">{csrf_input()}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button></form>
+                </div>
               </td>
             </tr>"""
             for u in users
@@ -1975,7 +2428,7 @@ def students():
     )
     content = f"""
     <div class="card table-card">
-      <div class="d-flex align-items-center justify-content-between p-4 pb-0">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-4 pb-0">
         <div><h6 class="mb-1" style="font-weight:700;color:var(--text-primary)">All Students</h6><small style="color:var(--text-muted)">{len(studs)} registered</small></div>
         <a href="/export_excel" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
       </div>
@@ -2099,15 +2552,15 @@ def records():
       <form method="GET" class="row g-3 align-items-end">
         <div class="col-md-5"><label class="form-label">Search by Name</label><div class="search-wrap"><i class="bi bi-search si"></i><input type="text" name="q" class="form-control" placeholder="Student name..." value="{h(query)}"></div></div>
         <div class="col-md-3"><label class="form-label">Filter by Date</label><input type="date" name="date" class="form-control" value="{h(date_filter)}"></div>
-        <div class="col-md-4 d-flex gap-2">
-          <button class="btn btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
-          <a href="/records" class="btn btn-outline-secondary">Reset</a>
-          <button type="button" onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer"></i></button>
+        <div class="col-md-4 d-flex gap-2 flex-wrap">
+          <button class="btn btn-primary flex-fill btn-mobile-lg"><i class="bi bi-funnel me-1"></i>Filter</button>
+          <a href="/records" class="btn btn-outline-secondary btn-mobile-lg">Reset</a>
+          <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-mobile-lg"><i class="bi bi-printer"></i></button>
         </div>
       </form>
     </div>
     <div class="card table-card">
-      <div class="d-flex align-items-center justify-content-between p-4 pb-0">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-4 pb-0">
         <div><h6 class="mb-1" style="font-weight:700;color:var(--text-primary)">Attendance Records</h6><small style="color:var(--text-muted)">{total} record(s) found &bull; Page {page} of {total_pages}</small></div>
         <a href="/export_excel" class="btn btn-sm btn-outline-success no-print"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a>
       </div>
@@ -2198,7 +2651,7 @@ def manual_attendance():
             <div class="alert p-3" style="background:#fef9c3;border:1px solid #fde68a;border-radius:10px;font-size:12.5px;color:#a16207">
               Manual entries are tagged <strong>Manual</strong> and attributed to <strong>{marker_name}</strong>.
             </div>
-            <button class="btn btn-primary px-5"><i class="bi bi-plus-circle me-2"></i>Mark Attendance</button>
+            <button class="btn btn-primary px-5 btn-mobile-full btn-mobile-lg"><i class="bi bi-plus-circle me-2"></i>Mark Attendance</button>
           </form>
         </div>
       </div>
@@ -2256,15 +2709,15 @@ def analytics():
       <div class="col-6 col-md-3"><div class="stat-card teal"><div class="value">{manual_count}</div><div class="label">Manual Entries</div></div></div>
     </div>
     <div class="row g-4 mb-4">
-      <div class="col-md-7"><div class="card p-4"><h6 class="mb-1" style="font-weight:700">6-Month Attendance Trend</h6><canvas id="lineChart" height="180"></canvas></div></div>
-      <div class="col-md-5"><div class="card p-4"><h6 class="mb-1" style="font-weight:700">Department Breakdown</h6><div style="height:220px"><canvas id="deptChart"></canvas></div></div></div>
+      <div class="col-md-7"><div class="card p-4 h-100"><h6 class="mb-3" style="font-weight:700">6-Month Attendance Trend</h6><div class="chart-wrap"><canvas id="lineChart"></canvas></div></div></div>
+      <div class="col-md-5"><div class="card p-4 h-100"><h6 class="mb-3" style="font-weight:700">Department Breakdown</h6><div class="chart-wrap"><canvas id="deptChart"></canvas></div></div></div>
     </div>
-    <div class="card p-4"><h6 class="mb-1" style="font-weight:700">Top 10 Most Present Students</h6><canvas id="topChart" height="120"></canvas></div>"""
+    <div class="card p-4"><h6 class="mb-3" style="font-weight:700">Top 10 Most Present Students</h6><div class="chart-wrap-tall"><canvas id="topChart"></canvas></div></div>"""
     scripts = f"""<script>
     const lCtx=document.getElementById('lineChart').getContext('2d');
     const lg=lCtx.createLinearGradient(0,0,0,220);
     lg.addColorStop(0,'rgba(99,102,241,.4)');lg.addColorStop(1,'rgba(99,102,241,0)');
-    new Chart(lCtx,{{type:'line',data:{{labels:{j(monthly_labels)},datasets:[{{label:'Students Present',data:{j(monthly_counts)},borderColor:'#6366f1',backgroundColor:lg,borderWidth:2.5,fill:true,tension:.4}}]}},options:{{responsive:true,plugins:{{legend:{{display:false}}}},scales:{{y:{{beginAtZero:true,ticks:{{stepSize:1,color:'#94a3b8'}}}},x:{{grid:{{display:false}},ticks:{{color:'#94a3b8'}}}}}}}}}});
+    new Chart(lCtx,{{type:'line',data:{{labels:{j(monthly_labels)},datasets:[{{label:'Students Present',data:{j(monthly_counts)},borderColor:'#6366f1',backgroundColor:lg,borderWidth:2.5,fill:true,tension:.4}}]}},options:{{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}}}},scales:{{y:{{beginAtZero:true,ticks:{{stepSize:1,color:'#94a3b8'}}}},x:{{grid:{{display:false}},ticks:{{color:'#94a3b8'}}}}}}}}}});
     new Chart(document.getElementById('deptChart').getContext('2d'),{{
       type:'doughnut',
       data:{{labels:{j(dept_labels)},datasets:[{{data:{j(dept_vals)},backgroundColor:['#6366f1','#22c55e','#f59e0b','#ef4444','#14b8a6','#a855f7']}}]}},
@@ -2273,7 +2726,7 @@ def analytics():
     new Chart(document.getElementById('topChart').getContext('2d'),{{
       type:'bar',
       data:{{labels:{j(top_labels)},datasets:[{{data:{j(top_vals)},backgroundColor:'#6366f1',borderRadius:6}}]}},
-      options:{{responsive:true,plugins:{{legend:{{display:false}}}},scales:{{y:{{beginAtZero:true,ticks:{{stepSize:1,color:'#94a3b8'}}}},x:{{grid:{{display:false}},ticks:{{color:'#94a3b8'}}}}}}}}
+      options:{{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}}}},scales:{{y:{{beginAtZero:true,ticks:{{stepSize:1,color:'#94a3b8'}}}},x:{{grid:{{display:false}},ticks:{{color:'#94a3b8',maxRotation:45,minRotation:0}}}}}}}}
     }});
     </script>"""
     return render("Analytics", content, scripts)
@@ -2341,12 +2794,12 @@ def low_attendance():
     )
     content = f"""
     <div class="row g-4 mb-4">
-      <div class="col-md-4"><div class="stat-card rose"><div class="value">{len(low_students)}</div><div class="label">Students Below 75%</div></div></div>
-      <div class="col-md-4"><div class="stat-card orange"><div class="value">{total_working}</div><div class="label">Days Elapsed This Month</div></div></div>
-      <div class="col-md-4"><div class="stat-card teal"><div class="value">{h(today.strftime('%b %Y'))}</div><div class="label">Current Month</div></div></div>
+      <div class="col-6 col-md-4"><div class="stat-card rose"><div class="value">{len(low_students)}</div><div class="label">Students Below 75%</div></div></div>
+      <div class="col-6 col-md-4"><div class="stat-card orange"><div class="value">{total_working}</div><div class="label">Days Elapsed This Month</div></div></div>
+      <div class="col-12 col-md-4"><div class="stat-card teal"><div class="value">{h(today.strftime('%b %Y'))}</div><div class="label">Current Month</div></div></div>
     </div>
     <div class="card table-card">
-      <div class="p-4 pb-0 d-flex justify-content-between align-items-center">
+      <div class="p-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div><h6 class="mb-1" style="font-weight:700">Low Attendance Report — {h(today.strftime('%B %Y'))}</h6><small style="color:var(--text-muted)">{len(low_students)} student(s) below 75%</small></div>
         <button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer me-1"></i>Print</button>
       </div>
@@ -2395,25 +2848,32 @@ def live_scanner():
       <div class="col-md-8">
         <div class="card p-4">
           <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
               <span class="live-dot" id="scanDot" style="background:#94a3b8;animation:none"></span>
-              <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">Browser Live Scanner</h6>
-              <span id="scanStatus" style="font-size:11px;color:var(--text-muted)">Idle</span>
+              <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">Live Scanner</h6>
+              <span id="scanStatus" class="cam-status-pill">Idle</span>
             </div>
-            <div class="d-flex gap-2">
+            <div class="scan-controls" id="scanControls">
               <button id="switchCamBtn" class="btn btn-outline-secondary btn-sm btn-mobile-lg" title="Switch Front / Rear Camera"><i class="bi bi-arrow-repeat me-1"></i><span id="camLabel">Front</span></button>
-              <button id="startScanBtn" class="btn btn-primary btn-sm btn-mobile-lg"><i class="bi bi-play-fill me-1"></i>Start Camera</button>
+              <button id="startScanBtn" class="btn btn-primary btn-sm btn-mobile-lg"><i class="bi bi-camera-video-fill me-1"></i>Start Camera</button>
               <button id="stopScanBtn" class="btn btn-outline-danger btn-sm btn-mobile-lg" style="display:none"><i class="bi bi-stop-fill me-1"></i>Stop</button>
             </div>
           </div>
-          <div class="camera-frame" style="min-height:320px;display:flex;align-items:center;justify-content:center">
+          <div id="scanAlert" class="alert py-2 px-3 mb-3" style="display:none;font-size:12.5px">
+            <strong id="scanAlertTitle" class="d-block mb-1"></strong>
+            <span id="scanAlertDetail"></span>
+            <div class="mt-2 d-flex gap-2 flex-wrap">
+              <button type="button" id="retryScanBtn" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-clockwise me-1"></i>Retry Camera Access</button>
+            </div>
+          </div>
+          <div class="camera-frame" style="min-height:280px;display:flex;align-items:center;justify-content:center">
             <div class="camera-overlay" id="liveBadge" style="display:none"><span class="live-dot" style="width:5px;height:5px;margin-right:3px"></span> LIVE</div>
-            <video id="scanVideo" autoplay playsinline muted style="display:none"></video>
+            <video id="scanVideo" autoplay playsinline webkit-playsinline muted style="display:none"></video>
             <canvas id="scanOverlay" class="overlay"></canvas>
-            <div id="scanPlaceholder" style="padding:60px 20px;color:#94a3b8;text-align:center">
+            <div id="scanPlaceholder" style="padding:52px 18px;color:#94a3b8;text-align:center">
               <i class="bi bi-camera-video" style="font-size:46px;display:block;margin-bottom:10px"></i>
-              Click <strong>Start Camera</strong> to begin scanning.<br>
-              <small>Runs directly in your browser (works on cloud hosts over HTTPS).</small>
+              Tap <strong>Start Camera</strong> to begin scanning.<br>
+              <small>Allow Camera permission when your phone asks.</small>
             </div>
           </div>
         </div>
@@ -2422,17 +2882,17 @@ def live_scanner():
         <div class="card p-4 h-100 d-flex flex-column">
           <h6 class="mb-3" style="font-weight:700;color:var(--text-primary)"><i class="bi bi-info-circle me-2 text-primary"></i>Scanner Guide</h6>
           <ul class="list-unstyled" style="font-size:13px;color:var(--text-secondary)">
-            <li class="mb-3">1. Ensure good lighting on the student's face.</li>
-            <li class="mb-3">2. Look directly at the camera from ~50 cm.</li>
-            <li class="mb-3">3. <strong>Green</strong> = verified &bull; <strong>Orange</strong> = blink needed &bull; <strong>Red</strong> = unknown.</li>
-            <li class="mb-3">4. <strong>Blink once</strong> to prove liveness — static photos won't pass.</li>
+            <li class="mb-2">1. Ensure good lighting on the student's face.</li>
+            <li class="mb-2">2. Look directly at the camera from ~50 cm.</li>
+            <li class="mb-2">3. <strong>Green</strong> = verified &bull; <strong>Orange</strong> = blink needed &bull; <strong>Red</strong> = unknown.</li>
+            <li class="mb-2">4. <strong>Blink once</strong> to prove liveness — static photos won't pass.</li>
           </ul>
           <div class="mt-auto p-3 rounded-3" style="background:#f0fdf4;border:1px solid #bbf7d0">
-            <div style="font-size:12px;color:#15803d;font-weight:600"><i class="bi bi-shield-check me-1"></i>Browser webcam mode</div>
-            <div style="font-size:11px;color:#16a34a;margin-top:2px">Uses HTTPS camera access on your device.</div>
+            <div style="font-size:12px;color:#15803d;font-weight:600"><i class="bi bi-shield-check me-1"></i>Mobile Camera Ready</div>
+            <div style="font-size:11px;color:#16a34a;margin-top:2px">Uses HTTPS front/rear camera access. If blocked, allow Camera in site settings and tap Retry.</div>
           </div>
           <div class="mt-3">
-            <a href="/records" class="btn btn-outline-primary w-100 btn-sm"><i class="bi bi-journal-richtext me-2"></i>View Today's Records</a>
+            <a href="/records" class="btn btn-outline-primary w-100 btn-sm btn-mobile-lg"><i class="bi bi-journal-richtext me-2"></i>View Today's Records</a>
           </div>
         </div>
       </div>
@@ -2448,61 +2908,141 @@ def live_scanner():
     const statusEl = document.getElementById('scanStatus');
     const dotEl = document.getElementById('scanDot');
     const liveBadge = document.getElementById('liveBadge');
+    const scanAlert = document.getElementById('scanAlert');
+    const scanAlertTitle = document.getElementById('scanAlertTitle');
+    const scanAlertDetail = document.getElementById('scanAlertDetail');
+    const retryScanBtn = document.getElementById('retryScanBtn');
     const captureCanvas = document.createElement('canvas');
 
     let stream = null;
     let timer = null;
     let inFlight = false;
+    let scanBusy = false;
     let facingMode = 'user';
+    let actualFacing = 'user';
+    let wakeLock = null;
+    let lastFaces = [];
+    let lastFrameSize = { w: 480, h: 360 };
+
+    function setScanStatus(text, cls){
+      statusEl.textContent = text;
+      statusEl.className = 'cam-status-pill' + (cls ? ' ' + cls : '');
+    }
+    function showScanAlert(info){
+      scanAlert.className = 'alert py-2 px-3 mb-3 alert-' + (info.kind || 'danger');
+      scanAlertTitle.textContent = info.title;
+      scanAlertDetail.textContent = info.detail;
+      retryScanBtn.style.display = info.canRetry === false ? 'none' : 'inline-flex';
+      scanAlert.style.display = 'block';
+    }
+    function hideScanAlert(){
+      scanAlert.style.display = 'none';
+    }
+    async function requestWakeLock(){
+      try {
+        if('wakeLock' in navigator && !wakeLock){
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch(_){}
+    }
+    async function releaseWakeLock(){
+      try {
+        if(wakeLock){ await wakeLock.release(); wakeLock = null; }
+      } catch(_){ wakeLock = null; }
+    }
 
     function showAttPopup(name, time, date){
       const container = document.getElementById('attPopupContainer');
       const popup = document.createElement('div');
-      popup.style.cssText = 'background:#fff;border-left:5px solid #22c55e;border-radius:14px;padding:14px 18px;box-shadow:0 20px 50px rgba(0,0,0,.18);display:flex;align-items:center;gap:12px;min-width:280px;pointer-events:all;';
-      popup.innerHTML = `<div style="font-size:22px">✅</div><div style="flex:1"><div style="font-size:13px;font-weight:700;color:#0f172a">Attendance Marked!</div><div style="font-size:12.5px;font-weight:600;color:#15803d">${escapeHtml(name)}</div><div style="font-size:11px;color:#64748b">${escapeHtml(time)} | ${escapeHtml(date)}</div></div>`;
+      popup.style.cssText = 'background:#fff;border-left:5px solid #22c55e;border-radius:14px;padding:12px 16px;box-shadow:0 20px 50px rgba(0,0,0,.18);display:flex;align-items:center;gap:12px;width:100%;max-width:340px;pointer-events:all;';
+      popup.innerHTML = `<div style="font-size:20px">✅</div><div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#0f172a">Attendance Marked!</div><div style="font-size:12.5px;font-weight:600;color:#15803d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(name)}</div><div style="font-size:11px;color:#64748b">${escapeHtml(time)} | ${escapeHtml(date)}</div></div>`;
       container.appendChild(popup);
       setTimeout(()=>{ popup.remove(); }, 5000);
     }
 
-    function drawFaces(faces, fw, fh){
-      const rect = video.getBoundingClientRect();
-      overlay.width = rect.width || fw;
-      overlay.height = rect.height || fh;
+    function clearOverlay(){
       const ctx = overlay.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, overlay.width, overlay.height);
-      const sx = overlay.width / fw;
-      const sy = overlay.height / fh;
-      faces.forEach(f => {
+    }
+
+    function drawFaces(faces, fw, fh){
+      lastFaces = faces || [];
+      lastFrameSize = { w: fw, h: fh };
+      if(!stream || !video.videoWidth || !fw || !fh){ clearOverlay(); return; }
+
+      const vRect = video.getBoundingClientRect();
+      const oRect = overlay.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(1, oRect.width);
+      const cssH = Math.max(1, oRect.height);
+      overlay.width = Math.round(cssW * dpr);
+      overlay.height = Math.round(cssH * dpr);
+      const ctx = overlay.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const contW = vRect.width;
+      const contH = vRect.height;
+      const frameRatio = fw / fh;
+      const contRatio = contW / contH;
+      let drawW, drawH, innerX, innerY;
+      if(contRatio > frameRatio){
+        drawH = contH;
+        drawW = contH * frameRatio;
+        innerX = (contW - drawW) / 2;
+        innerY = 0;
+      } else {
+        drawW = contW;
+        drawH = contW / frameRatio;
+        innerX = 0;
+        innerY = (contH - drawH) / 2;
+      }
+      const offX = (vRect.left - oRect.left) + innerX;
+      const offY = (vRect.top - oRect.top) + innerY;
+      const sx = drawW / fw;
+      const sy = drawH / fh;
+      const mirrored = actualFacing === 'user';
+
+      lastFaces.forEach(f => {
         const color = f.status === 'verified' ? '#22c55e' : (f.status === 'blink' ? '#f59e0b' : '#ef4444');
-        const x = f.x * sx, y = f.y * sy, w = f.w * sx, h = f.h * sy;
+        const w = f.w * sx;
+        const h = f.h * sy;
+        const x = mirrored ? (offX + drawW - (f.x + f.w) * sx) : (offX + f.x * sx);
+        const y = offY + f.y * sy;
         ctx.strokeStyle = color;
         ctx.lineWidth = 3;
         ctx.strokeRect(x, y, w, h);
-        ctx.font = '600 13px Inter, sans-serif';
+        ctx.font = '600 12.5px Inter, sans-serif';
         const label = f.label || '';
         const tw = ctx.measureText(label).width + 14;
-        const ty = Math.max(0, y - 24);
+        const lx = Math.max(offX, Math.min(x, offX + drawW - tw));
+        const ty = Math.max(offY, y - 24);
         ctx.fillStyle = color;
-        ctx.fillRect(x, ty, tw, 22);
+        ctx.fillRect(lx, ty, tw, 22);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(label, x + 7, ty + 15);
+        ctx.fillText(label, lx + 7, ty + 15);
       });
     }
 
-    function stopScanner(){
+    function stopScanner(statusText){
       if(timer){ clearInterval(timer); timer = null; }
-      if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
-      video.srcObject = null;
+      inFlight = false;
+      lastFaces = [];
+      releaseWakeLock();
+      const s = stream;
+      stream = null;
+      SmartCam.stopStream(s, video);
       video.style.display = 'none';
       placeholder.style.display = 'block';
       liveBadge.style.display = 'none';
-      startBtn.style.display = 'inline-block';
+      startBtn.style.display = 'inline-flex';
       stopBtn.style.display = 'none';
-      statusEl.textContent = 'Stopped';
+      setScanStatus(statusText || 'Stopped', statusText === 'Paused' ? 'warn' : '');
       dotEl.style.background = '#94a3b8';
       dotEl.style.animation = 'none';
-      const ctx = overlay.getContext('2d');
-      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      clearOverlay();
     }
 
     async function scanOnce(){
@@ -2521,6 +3061,7 @@ def live_scanner():
           body: JSON.stringify({ image })
         });
         const data = await res.json();
+        if(!stream) return;
         if(res.ok && data.ok){
           drawFaces(data.faces || [], data.frame_w || fw, data.frame_h || fh);
           (data.faces || []).forEach(f => {
@@ -2529,48 +3070,109 @@ def live_scanner():
             }
           });
         } else {
-          statusEl.textContent = data.error || 'Scan error';
+          setScanStatus(data.error || 'Scan error', 'err');
         }
       } catch(e){
-        statusEl.textContent = 'Network issue...';
+        if(stream) setScanStatus('Network issue...', 'warn');
       } finally {
         inFlight = false;
       }
     }
 
     async function startScanner(){
-      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-        statusEl.textContent = 'Camera requires HTTPS or localhost';
-        return;
-      }
+      if(scanBusy) return false;
+      scanBusy = true;
+      hideScanAlert();
+      startBtn.disabled = true;
+      switchCamBtn.disabled = true;
+      setScanStatus('Requesting...', 'warn');
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-        video.srcObject = stream;
-        await video.play();
+        const nextStream = await SmartCam.openStream(facingMode, 640, 480);
+        stream = nextStream;
+        actualFacing = SmartCam.getActualFacing(stream, facingMode);
+        camLabel.textContent = actualFacing === 'user' ? 'Front' : 'Rear';
+        const track = stream.getVideoTracks()[0];
+        if(track){
+          track.addEventListener('ended', () => {
+            if(stream){
+              stopScanner('Paused');
+              showScanAlert({
+                title: 'Camera Paused',
+                detail: 'The camera stopped (for example due to another app or call). Tap Retry to resume scanning.',
+                canRetry: true,
+                kind: 'warning'
+              });
+            }
+          });
+        }
+        await SmartCam.attachVideo(video, stream, actualFacing);
         placeholder.style.display = 'none';
         video.style.display = 'block';
         liveBadge.style.display = 'flex';
         startBtn.style.display = 'none';
-        stopBtn.style.display = 'inline-block';
-        statusEl.textContent = 'Scanning (' + (facingMode === 'user' ? 'Front' : 'Rear') + ')';
+        stopBtn.style.display = 'inline-flex';
+        setScanStatus('Scanning (' + (actualFacing === 'user' ? 'Front' : 'Rear') + ')', 'ok');
         dotEl.style.background = '#22c55e';
         dotEl.style.animation = 'pulse 1.5s infinite';
+        requestWakeLock();
         timer = setInterval(scanOnce, 450);
+        return true;
       } catch(err){
-        statusEl.textContent = 'Camera denied: ' + err.message;
+        stopScanner('Blocked');
+        setScanStatus('Camera Blocked', 'err');
+        showScanAlert(SmartCam.describeError(err));
+        return false;
+      } finally {
+        startBtn.disabled = false;
+        switchCamBtn.disabled = false;
+        scanBusy = false;
       }
     }
+
+    (async () => {
+      if(!window.isSecureContext){
+        setScanStatus('HTTPS needed', 'warn');
+        showScanAlert(SmartCam.describeError({ name: 'SecurityError' }));
+      } else if(SmartCam.isInAppBrowser()){
+        setScanStatus('In-app browser', 'warn');
+        showScanAlert(SmartCam.describeError({ name: 'Unknown' }));
+      } else {
+        const perm = await SmartCam.queryPermission();
+        if(perm === 'denied'){
+          setScanStatus('Blocked', 'err');
+          showScanAlert(SmartCam.describeError({ name: 'NotAllowedError' }));
+        } else if(perm === 'granted'){
+          setScanStatus('Ready', 'ok');
+        }
+      }
+    })();
+
     startBtn.addEventListener('click', startScanner);
+    retryScanBtn.addEventListener('click', startScanner);
     switchCamBtn.addEventListener('click', async () => {
-      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      const prevFacing = facingMode;
+      const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+      facingMode = nextFacing;
       camLabel.textContent = facingMode === 'user' ? 'Front' : 'Rear';
       if(stream){
-        stopScanner();
-        await startScanner();
+        stopScanner('Switching...');
+        await SmartCam.wait(220);
+        const ok = await startScanner();
+        if(!ok){
+          facingMode = prevFacing;
+          camLabel.textContent = facingMode === 'user' ? 'Front' : 'Rear';
+        }
       }
     });
-    stopBtn.addEventListener('click', stopScanner);
-    window.addEventListener('beforeunload', stopScanner);
+    stopBtn.addEventListener('click', () => stopScanner('Stopped'));
+    window.addEventListener('beforeunload', () => stopScanner('Stopped'));
+    window.addEventListener('resize', () => { if(lastFaces.length) drawFaces(lastFaces, lastFrameSize.w, lastFrameSize.h); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { if(lastFaces.length) drawFaces(lastFaces, lastFrameSize.w, lastFrameSize.h); }, 250));
+    document.addEventListener('visibilitychange', () => {
+      if(document.hidden && stream){
+        stopScanner('Paused');
+      }
+    });
     </script>"""
     return render("Scanner", content, scripts)
 

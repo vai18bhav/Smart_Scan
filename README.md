@@ -30,6 +30,40 @@ Smart Scan – Face Recognition Attendance System. Automated attendance manageme
 - **Required env vars:** `SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `COOKIE_SECURE=true`.
 - Keep `--workers 1` so `APScheduler` does not run duplicate daily jobs and live scanner state stays in one process.
 
+### Option C: PythonAnywhere (Free Beginner Tier)
+1. Open a **Bash console** on PythonAnywhere and clone the repo:
+   ```bash
+   git clone https://github.com/vai18bhav/Smart_Scan.git
+   ```
+2. Free accounts have a **512 MB disk quota**, so clear caches and install without pip caching:
+   ```bash
+   rm -rf ~/.cache/* /tmp/*
+   pip install --user --no-cache-dir Flask Flask-Mail APScheduler opencv-contrib-python-headless numpy openpyxl python-dotenv
+   du -hs ~
+   ```
+   *(Do not replace `opencv-contrib-python-headless` with `opencv-python-headless` — `cv2.face.LBPHFaceRecognizer_create()` requires `contrib`.)*
+3. In the **Web** tab, create a **Manual configuration** web app (matching your Python version).
+4. Edit the WSGI file to set env vars and import `app`:
+   ```python
+   import os, sys
+
+   path = '/home/<YOUR_USERNAME>/Smart_Scan'
+   if path not in sys.path:
+       sys.path.insert(0, path)
+
+   os.environ['SECRET_KEY'] = 'replace-with-a-long-random-secret'
+   os.environ['ADMIN_USERNAME'] = 'admin'
+   os.environ['ADMIN_PASSWORD'] = 'replace-with-a-strong-password'
+   os.environ['COOKIE_SECURE'] = 'true'
+   os.environ['ENABLE_SCHEDULER'] = 'false'
+   os.environ['CV2_DISABLE_THREADS'] = 'true'
+
+   from app import app as application
+   ```
+5. Click **Reload** and open `https://<YOUR_USERNAME>.pythonanywhere.com`. (Click the 3-month renewal button in the Web tab to keep the free site active.)
+
+> **PythonAnywhere notes:** `app.py` automatically disables OpenCV internal threads, skips the background scheduler, and sends mail inline when `PYTHONANYWHERE_DOMAIN` is present. Free accounts block outbound Gmail SMTP, so leave `MAIL_*` unset on the free tier.
+
 ### Browser Camera & HTTPS
 - Browsers require **HTTPS** (or `http://localhost` / `http://127.0.0.1`) for `getUserMedia` webcam access. Render and Railway provide HTTPS automatically.
 - For Gmail SMTP notifications, use a Google **App Password** (not your account password).

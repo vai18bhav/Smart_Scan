@@ -15,15 +15,22 @@ from calendar import monthrange
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 try:
     from dotenv import load_dotenv
 
-    load_dotenv()
+    load_dotenv(os.path.join(BASE_DIR, ".env"))
 except ImportError:
     pass
 
 import cv2
 import numpy as np
+
+IS_PYTHONANYWHERE = bool(os.environ.get("PYTHONANYWHERE_DOMAIN"))
+if IS_PYTHONANYWHERE or os.environ.get("CV2_DISABLE_THREADS", "false").lower() == "true":
+    cv2.setNumThreads(0)
+
 from apscheduler.schedulers.background import BackgroundScheduler
 from flask import (
     Flask,
@@ -41,7 +48,6 @@ from markupsafe import escape
 from werkzeug.security import check_password_hash, generate_password_hash
 
 # ======================= PATHS & CONFIG =======================
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.abspath(os.environ.get("DATA_DIR", os.path.join(BASE_DIR, "data")))
 DB_PATH = os.path.join(DATA_DIR, "attendance.db")
 DATASET_DIR = os.path.join(DATA_DIR, "dataset")
@@ -136,7 +142,7 @@ def attendance_filter_sql(alias=""):
 
 
 def send_mail_async(msg):
-    """Send email in a background thread so HTTP requests and scanning stay fast."""
+    """Send email in a background thread (or inline where threads are disabled)."""
 
     def _worker():
         try:
@@ -145,7 +151,10 @@ def send_mail_async(msg):
         except Exception as exc:
             print(f"[Mail Error] {exc}")
 
-    threading.Thread(target=_worker, daemon=True).start()
+    if IS_PYTHONANYWHERE:
+        _worker()
+    else:
+        threading.Thread(target=_worker, daemon=True).start()
 
 
 def decode_data_url_image(data_url):
@@ -2175,8 +2184,12 @@ def send_daily_summary_now():
     if not mail_configured():
         flash("Email is not configured. Set MAIL_USERNAME and MAIL_PASSWORD first.", "warning")
         return redirect(url_for("dashboard"))
-    threading.Thread(target=send_daily_summary, daemon=True).start()
-    flash("Daily attendance summary emails have been queued.", "success")
+    if IS_PYTHONANYWHERE:
+        send_daily_summary()
+        flash("Daily attendance summary emails processed.", "success")
+    else:
+        threading.Thread(target=send_daily_summary, daemon=True).start()
+        flash("Daily attendance summary emails have been queued.", "success")
     return redirect(url_for("dashboard"))
 
 
@@ -2659,7 +2672,9 @@ def export_excel():
 
 # ======================= SCHEDULER =======================
 _debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
-_enable_scheduler = os.environ.get("ENABLE_SCHEDULER", "true").lower() == "true"
+_enable_scheduler = os.environ.get(
+    "ENABLE_SCHEDULER", "false" if IS_PYTHONANYWHERE else "true"
+).lower() == "true"
 _scheduler = None
 
 

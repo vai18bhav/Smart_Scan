@@ -40,6 +40,7 @@ from flask import (
     render_template_string,
     request,
     send_file,
+    send_from_directory,
     session,
     url_for,
 )
@@ -518,8 +519,16 @@ BASE = """<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="theme-color" content="#6366f1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SmartScan">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png">
 <title>{{ title }} — SmartScan</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
@@ -661,8 +670,27 @@ body{background:var(--bg);margin:0;color:var(--text-primary);}
 .footer{padding:16px 28px;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;background:var(--card-bg);flex-wrap:wrap;gap:8px;}
 .footer span{font-size:11px;color:var(--text-muted);}
 code{background:var(--code-bg);color:var(--accent);padding:2px 7px;border-radius:5px;font-size:12px;}
+.install-app-btn{display:none;}
 @media print{.sidebar,.topbar,.no-print{display:none!important;}.main{margin-left:0!important;}.page-body{padding:0!important;}.card{box-shadow:none!important;}}
-@media(max-width:768px){.sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));}.sidebar.mobile-open{transform:translateX(0);}.main{margin-left:0!important;}.page-body{padding:16px;}.topbar{padding:11px 14px;}}
+@media(max-width:768px){
+  .sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
+  .sidebar.mobile-open{transform:translateX(0);}
+  .main{margin-left:0!important;}
+  .page-body{padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+  .topbar{padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));}
+  .topbar-title{font-size:15px;}
+  .stat-card{padding:16px;}
+  .stat-card .value{font-size:1.75rem;}
+  .login-page{padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+  .login-card{padding:26px 22px;border-radius:20px;}
+  .notif-dropdown{position:fixed;right:12px;left:12px;top:60px;width:auto;}
+  .btn-mobile-lg{min-height:42px;}
+  #attPopupContainer{left:12px!important;right:12px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;}
+}
+@media(max-width:480px){
+  .topbar-clock{display:none;}
+  .footer{padding:14px 16px;font-size:10.5px;}
+}
 </style>
 </head>
 <body>
@@ -727,6 +755,7 @@ code{background:var(--code-bg);color:var(--accent);padding:2px 7px;border-radius
       <button type="submit" class="nav-link"><i class="bi bi-envelope-paper-fill"></i> Send Daily Summary</button>
     </form>
     {% endif %}
+    <button type="button" class="nav-link install-app-btn" data-install-app><i class="bi bi-phone-fill"></i> Install Mobile App</button>
   </div>
   <div class="sidebar-user">
     <div class="user-avatar">{{ (session.username or 'U')[0].upper() }}</div>
@@ -888,6 +917,45 @@ function togglePw(id){
   if(inp.type==='password'){inp.type='text';if(btn)btn.innerHTML='<i class="bi bi-eye-slash"></i>';}
   else{inp.type='password';if(btn)btn.innerHTML='<i class="bi bi-eye"></i>';}
 }
+document.querySelectorAll('.sidebar-nav a.nav-link').forEach(link=>{
+  link.addEventListener('click',()=>{ if(window.innerWidth<=768) closeSidebar(); });
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});
+  });
+}
+let deferredInstallPrompt=null;
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function showInstallButtons(){
+  if(isStandalone) return;
+  document.querySelectorAll('[data-install-app]').forEach(btn=>{ btn.style.display='flex'; });
+}
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault();
+  deferredInstallPrompt=e;
+  showInstallButtons();
+});
+window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  document.querySelectorAll('[data-install-app]').forEach(btn=>{ btn.style.display='none'; });
+});
+if(isIos && !isStandalone){ showInstallButtons(); }
+document.addEventListener('click',async(e)=>{
+  const btn=e.target.closest('[data-install-app]');
+  if(!btn) return;
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt=null;
+    btn.style.display='none';
+  } else if(isIos){
+    alert('To install SmartScan on iPhone/iPad:\n1. Tap the Share button in Safari.\n2. Tap "Add to Home Screen".\n3. Tap "Add".');
+  } else {
+    alert('To install SmartScan:\nOpen your browser menu and tap "Install app" or "Add to Home screen".');
+  }
+});
 </script>
 {{ scripts | safe }}
 </body>
@@ -904,7 +972,28 @@ def render(title, content, scripts=""):
     )
 
 
-# ======================= HEALTH & API =======================
+# ======================= PWA, HEALTH & API =======================
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    return send_from_directory(
+        os.path.join(BASE_DIR, "static"),
+        "manifest.webmanifest",
+        mimetype="application/manifest+json",
+    )
+
+
+@app.route("/sw.js")
+def service_worker():
+    response = send_from_directory(
+        os.path.join(BASE_DIR, "static"),
+        "sw.js",
+        mimetype="application/javascript",
+    )
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.route("/healthz")
 def healthz():
     return jsonify({"status": "ok", "model_loaded": model_loaded}), 200
@@ -980,6 +1069,9 @@ def login():
         <div class="mt-4 text-center" style="font-size:12.5px;color:#64748b">
           New student? <a href="/student_register" style="color:#6366f1;font-weight:600">Register here →</a>
         </div>
+        <button type="button" class="btn btn-outline-primary w-100 mt-3 install-app-btn align-items-center justify-content-center gap-2" data-install-app>
+          <i class="bi bi-phone-fill"></i>Install SmartScan App
+        </button>
       </div>
     </div>"""
     return render_template_string(
@@ -1096,11 +1188,14 @@ def student_register():
             <div class="progress mb-2" style="height:8px;background:#e2e8f0">
               <div id="captureBar" class="progress-bar bg-success" style="width:0%"></div>
             </div>
-            <div class="d-flex gap-2">
-              <button type="button" id="startCaptureBtn" class="btn btn-outline-primary btn-sm flex-fill">
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="button" id="startCaptureBtn" class="btn btn-outline-primary btn-sm flex-fill btn-mobile-lg">
                 <i class="bi bi-camera-fill me-1"></i>Start Camera & Capture
               </button>
-              <button type="button" id="retakeBtn" class="btn btn-outline-secondary btn-sm" style="display:none">
+              <button type="button" id="switchRegCamBtn" class="btn btn-outline-secondary btn-sm btn-mobile-lg" title="Switch Front / Rear Camera">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+              <button type="button" id="retakeBtn" class="btn btn-outline-secondary btn-sm btn-mobile-lg" style="display:none">
                 Retake
               </button>
             </div>
@@ -1119,6 +1214,7 @@ def student_register():
     </div>"""
     scripts = """<script>
     let regStream = null;
+    let regFacingMode = 'user';
     let capturedFrames = [];
     let captureTimer = null;
     const TARGET_FRAMES = 30;
@@ -1127,6 +1223,7 @@ def student_register():
     const countEl = document.getElementById('captureCount');
     const barEl = document.getElementById('captureBar');
     const startBtn = document.getElementById('startCaptureBtn');
+    const switchCamBtn = document.getElementById('switchRegCamBtn');
     const retakeBtn = document.getElementById('retakeBtn');
     const submitBtn = document.getElementById('submitRegBtn');
     const alertBox = document.getElementById('regAlert');
@@ -1160,7 +1257,7 @@ def student_register():
       retakeBtn.style.display = 'none';
 
       try {
-        regStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
+        regStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: regFacingMode, width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
         video.srcObject = regStream;
         await video.play();
         hint.style.display = 'none';
@@ -1195,6 +1292,11 @@ def student_register():
     }
 
     startBtn.addEventListener('click', startCapture);
+    switchCamBtn.addEventListener('click', () => {
+      regFacingMode = regFacingMode === 'user' ? 'environment' : 'user';
+      showRegAlert('Camera switched to ' + (regFacingMode === 'user' ? 'front' : 'rear') + ' camera.', 'info');
+      if(regStream){ stopRegCamera(); startCapture(); }
+    });
     retakeBtn.addEventListener('click', () => {
       startBtn.innerHTML = '<i class="bi bi-camera-fill me-1"></i>Start Camera & Capture';
       startCapture();
@@ -1517,7 +1619,7 @@ def dashboard():
                     <h6 class="mb-0" style="font-weight:700;color:var(--text-primary)">Recent Attendance</h6>
                     <a href="/my_attendance" class="btn btn-sm btn-outline-primary">View All</a>
                   </div>
-                  <div class="p-4">
+                  <div class="p-4 table-responsive">
                     <table class="table mb-0">
                       <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
                       <tbody>{rows or '<tr><td colspan=4 class="text-center py-4" style="color:var(--text-muted)">No attendance records yet</td></tr>'}</tbody>
@@ -1626,7 +1728,7 @@ def dashboard():
               <a href="/records" class="btn btn-sm btn-outline-primary">View All</a>
             </div>
           </div>
-          <div class="p-4">
+          <div class="p-4 table-responsive">
             <table class="table mb-0">
               <thead><tr><th>Student</th><th>Date</th><th>Time</th><th>Type</th></tr></thead>
               <tbody>{rows or '<tr><td colspan=4 class="text-center py-4" style="color:var(--text-muted)">No logs yet</td></tr>'}</tbody>
@@ -1748,7 +1850,7 @@ def my_attendance():
             <h6 style="font-weight:700;color:var(--text-primary)">Log — {h(month_dt.strftime('%B %Y'))}</h6>
             <button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer me-1"></i>Print</button>
           </div>
-          <div class="p-4">
+          <div class="p-4 table-responsive">
             <table class="table mb-0">
               <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
               <tbody>{log_rows or '<tr><td colspan=4 class="text-center py-4" style="color:var(--text-muted)">No records this month</td></tr>'}</tbody>
@@ -1800,7 +1902,7 @@ def manage_approvals():
         <h6 class="mb-1" style="font-weight:700;color:var(--text-primary)">Pending Approvals</h6>
         <small style="color:var(--text-muted)">{len(users)} student(s) awaiting approval</small>
       </div>
-      <div class="p-4">
+      <div class="p-4 table-responsive">
         <table class="table mb-0">
           <thead><tr><th>Student</th><th>Roll No</th><th>Email</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{rows or '<tr><td colspan=5 class="text-center py-5" style="color:var(--text-muted)">All caught up! No pending approvals.</td></tr>'}</tbody>
@@ -1877,7 +1979,7 @@ def students():
         <div><h6 class="mb-1" style="font-weight:700;color:var(--text-primary)">All Students</h6><small style="color:var(--text-muted)">{len(studs)} registered</small></div>
         <a href="/export_excel" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
       </div>
-      <div class="p-4">
+      <div class="p-4 table-responsive">
         <table class="table mb-0">
           <thead><tr><th>Student</th><th>Roll No</th><th>Year</th><th>Email</th><th>Status</th><th>Attendance</th><th>Action</th></tr></thead>
           <tbody>{rows or '<tr><td colspan=7 class="text-center py-4" style="color:var(--text-muted)">No students yet</td></tr>'}</tbody>
@@ -2009,7 +2111,7 @@ def records():
         <div><h6 class="mb-1" style="font-weight:700;color:var(--text-primary)">Attendance Records</h6><small style="color:var(--text-muted)">{total} record(s) found &bull; Page {page} of {total_pages}</small></div>
         <a href="/export_excel" class="btn btn-sm btn-outline-success no-print"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a>
       </div>
-      <div class="p-4">
+      <div class="p-4 table-responsive">
         <table class="table mb-0">
           <thead><tr><th>#</th><th>Student</th><th>Date</th><th>Time</th><th>Type</th><th>Notes</th><th>Marked By</th><th></th></tr></thead>
           <tbody>{rows or '<tr><td colspan=8 class="text-center py-5" style="color:var(--text-muted)">No records found</td></tr>'}</tbody>
@@ -2248,7 +2350,7 @@ def low_attendance():
         <div><h6 class="mb-1" style="font-weight:700">Low Attendance Report — {h(today.strftime('%B %Y'))}</h6><small style="color:var(--text-muted)">{len(low_students)} student(s) below 75%</small></div>
         <button onclick="window.print()" class="btn btn-sm btn-outline-secondary no-print"><i class="bi bi-printer me-1"></i>Print</button>
       </div>
-      <div class="p-4">
+      <div class="p-4 table-responsive">
         <table class="table mb-0">
           <thead><tr><th>Student</th><th>Roll No</th><th>Present</th><th>Absent</th><th>Rate</th></tr></thead>
           <tbody>{rows or '<tr><td colspan=5 class="text-center py-5" style="color:var(--text-muted)">All students are at or above 75%!</td></tr>'}</tbody>
@@ -2299,8 +2401,9 @@ def live_scanner():
               <span id="scanStatus" style="font-size:11px;color:var(--text-muted)">Idle</span>
             </div>
             <div class="d-flex gap-2">
-              <button id="startScanBtn" class="btn btn-primary btn-sm"><i class="bi bi-play-fill me-1"></i>Start Camera</button>
-              <button id="stopScanBtn" class="btn btn-outline-danger btn-sm" style="display:none"><i class="bi bi-stop-fill me-1"></i>Stop</button>
+              <button id="switchCamBtn" class="btn btn-outline-secondary btn-sm btn-mobile-lg" title="Switch Front / Rear Camera"><i class="bi bi-arrow-repeat me-1"></i><span id="camLabel">Front</span></button>
+              <button id="startScanBtn" class="btn btn-primary btn-sm btn-mobile-lg"><i class="bi bi-play-fill me-1"></i>Start Camera</button>
+              <button id="stopScanBtn" class="btn btn-outline-danger btn-sm btn-mobile-lg" style="display:none"><i class="bi bi-stop-fill me-1"></i>Stop</button>
             </div>
           </div>
           <div class="camera-frame" style="min-height:320px;display:flex;align-items:center;justify-content:center">
@@ -2340,6 +2443,8 @@ def live_scanner():
     const placeholder = document.getElementById('scanPlaceholder');
     const startBtn = document.getElementById('startScanBtn');
     const stopBtn = document.getElementById('stopScanBtn');
+    const switchCamBtn = document.getElementById('switchCamBtn');
+    const camLabel = document.getElementById('camLabel');
     const statusEl = document.getElementById('scanStatus');
     const dotEl = document.getElementById('scanDot');
     const liveBadge = document.getElementById('liveBadge');
@@ -2348,6 +2453,7 @@ def live_scanner():
     let stream = null;
     let timer = null;
     let inFlight = false;
+    let facingMode = 'user';
 
     function showAttPopup(name, time, date){
       const container = document.getElementById('attPopupContainer');
@@ -2432,13 +2538,13 @@ def live_scanner():
       }
     }
 
-    startBtn.addEventListener('click', async () => {
+    async function startScanner(){
       if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
         statusEl.textContent = 'Camera requires HTTPS or localhost';
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         video.srcObject = stream;
         await video.play();
         placeholder.style.display = 'none';
@@ -2446,12 +2552,21 @@ def live_scanner():
         liveBadge.style.display = 'flex';
         startBtn.style.display = 'none';
         stopBtn.style.display = 'inline-block';
-        statusEl.textContent = 'Scanning';
+        statusEl.textContent = 'Scanning (' + (facingMode === 'user' ? 'Front' : 'Rear') + ')';
         dotEl.style.background = '#22c55e';
         dotEl.style.animation = 'pulse 1.5s infinite';
         timer = setInterval(scanOnce, 450);
       } catch(err){
         statusEl.textContent = 'Camera denied: ' + err.message;
+      }
+    }
+    startBtn.addEventListener('click', startScanner);
+    switchCamBtn.addEventListener('click', async () => {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      camLabel.textContent = facingMode === 'user' ? 'Front' : 'Rear';
+      if(stream){
+        stopScanner();
+        await startScanner();
       }
     });
     stopBtn.addEventListener('click', stopScanner);

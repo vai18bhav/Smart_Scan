@@ -1,6 +1,6 @@
 # Smart_Scan
 
-Smart Scan – Face Recognition Attendance System (Installable Mobile PWA). Automated attendance management using facial recognition (OpenCV LBPH) with browser-based camera capture and blink-based liveness detection.
+Smart Scan – Face Recognition Attendance System (Installable Mobile PWA). Automated attendance management using facial recognition (OpenCV LBPH) with browser-based camera capture.
 
 **Live App:** https://vai18bhav.pythonanywhere.com/
 
@@ -14,7 +14,7 @@ SmartScan is a **Progressive Web App (PWA)** with full mobile support, app icons
 
 ## Project Structure
 
-- `app.py` — **SmartScan v2.1 (Cloud & Mobile PWA)** Flask app with browser webcam capture (`getUserMedia`, front/rear camera switch), admin/student roles, approval workflow, blink-based liveness verification, manual attendance entry, attendance records & pagination, Chart.js analytics, low-attendance report, direct Excel download, dark/light theme, PWA install support, and optional scheduled daily email summaries.
+- `app.py` — **SmartScan v2.1 (Cloud & Mobile PWA)** Flask app with browser webcam capture (`getUserMedia`, front/rear camera switch), admin/student roles, approval workflow, automatic face attendance scanning, manual attendance entry, attendance records & pagination, Chart.js analytics, low-attendance report, direct Excel download, dark/light theme, PWA install support, and optional scheduled daily email summaries.
 - `static/manifest.webmanifest`, `static/sw.js`, `static/icons/` — PWA manifest, service worker (caches static assets only, never API/auth pages), and app icons.
 - `new/app.py` — Legacy **v1 desktop prototype** (`cv2.imshow`).
 - `requirements.txt` — Production Python dependencies (`opencv-contrib-python-headless`, `gunicorn`, etc.).

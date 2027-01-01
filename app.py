@@ -302,14 +302,12 @@ init_db()
 
 # ======================= FACE RECOGNITION =======================
 face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-eye_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml")
 recognizer = cv2.face.LBPHFaceRecognizer_create()
 
 model_lock = threading.RLock()
 tracker_lock = threading.Lock()
 model_loaded = False
 attendance_events = {}
-blink_tracker = {}
 
 
 def load_model():
@@ -372,9 +370,6 @@ def train_model():
 
 def _cleanup_trackers():
     now_ts = time.time()
-    stale_blinks = [k for k, v in blink_tracker.items() if now_ts - v.get("updated", 0) > 300]
-    for k in stale_blinks:
-        blink_tracker.pop(k, None)
     stale_events = [k for k, v in attendance_events.items() if now_ts - v.get("ts", 0) > 300]
     for k in stale_events:
         attendance_events.pop(k, None)
@@ -2468,7 +2463,6 @@ def delete_student(uid):
                     except OSError:
                         pass
             with tracker_lock:
-                blink_tracker.pop(uid, None)
                 attendance_events.pop(uid, None)
             train_model()
             flash(f"Student '{user['full_name']}' and all their data deleted.", "warning")
@@ -2884,8 +2878,8 @@ def live_scanner():
           <ul class="list-unstyled" style="font-size:13px;color:var(--text-secondary)">
             <li class="mb-2">1. Ensure good lighting on the student's face.</li>
             <li class="mb-2">2. Look directly at the camera from ~50 cm.</li>
-            <li class="mb-2">3. <strong>Green</strong> = verified &bull; <strong>Orange</strong> = blink needed &bull; <strong>Red</strong> = unknown.</li>
-            <li class="mb-2">4. <strong>Blink once</strong> to prove liveness — static photos won't pass.</li>
+            <li class="mb-2">3. <strong>Green</strong> = recognized &amp; marked &bull; <strong>Red</strong> = unknown.</li>
+            <li class="mb-2">4. Attendance is marked automatically once per day.</li>
           </ul>
           <div class="mt-auto p-3 rounded-3" style="background:#f0fdf4;border:1px solid #bbf7d0">
             <div style="font-size:12px;color:#15803d;font-weight:600"><i class="bi bi-shield-check me-1"></i>Mobile Camera Ready</div>
@@ -3006,7 +3000,7 @@ def live_scanner():
       const mirrored = actualFacing === 'user';
 
       lastFaces.forEach(f => {
-        const color = f.status === 'verified' ? '#22c55e' : (f.status === 'blink' ? '#f59e0b' : '#ef4444');
+        const color = f.status === 'verified' ? '#22c55e' : '#ef4444';
         const w = f.w * sx;
         const h = f.h * sy;
         const x = mirrored ? (offX + drawW - (f.x + f.w) * sx) : (offX + f.x * sx);
@@ -3215,79 +3209,45 @@ def api_scan_frame():
                     )
                     continue
 
-                with tracker_lock:
-                    _cleanup_trackers()
-                    state = blink_tracker.setdefault(
-                        int(uid),
-                        {"prev_eyes_open": None, "blink_count": 0, "verified": False, "updated": time.time()},
+                today_str = date.today().strftime("%Y-%m-%d")
+                now_time = datetime.now().strftime("%H:%M:%S")
+                newly_marked = False
+                exists = db.execute(
+                    f"SELECT id FROM attendance WHERE {attendance_filter_sql()} AND date=?",
+                    (user["id"], user["full_name"], today_str),
+                ).fetchone()
+                if not exists:
+                    db.execute(
+                        """INSERT INTO attendance (student_name, student_id, date, time, entry_type, marked_by)
+                           VALUES (?, ?, ?, ?, 'auto', 'system')""",
+                        (user["full_name"], user["id"], today_str, now_time),
                     )
-                    state["updated"] = time.time()
-                    if not state["verified"]:
-                        raw_roi = gray[y : y + h_box, x : x + w]
-                        eyes = eye_cascade.detectMultiScale(
-                            raw_roi,
-                            scaleFactor=1.1,
-                            minNeighbors=5,
-                            minSize=(max(10, int(w * 0.1)), max(10, int(h_box * 0.1))),
-                        )
-                        eyes_open = len(eyes) >= 2
-                        if state["prev_eyes_open"] is True and not eyes_open:
-                            state["blink_count"] += 1
-                        state["prev_eyes_open"] = eyes_open
-                        if state["blink_count"] >= 1:
-                            state["verified"] = True
-                    verified = state["verified"]
-
-                if verified:
-                    today_str = date.today().strftime("%Y-%m-%d")
-                    now_time = datetime.now().strftime("%H:%M:%S")
-                    newly_marked = False
-                    exists = db.execute(
-                        f"SELECT id FROM attendance WHERE {attendance_filter_sql()} AND date=?",
-                        (user["id"], user["full_name"], today_str),
-                    ).fetchone()
-                    if not exists:
-                        db.execute(
-                            """INSERT INTO attendance (student_name, student_id, date, time, entry_type, marked_by)
-                               VALUES (?, ?, ?, ?, 'auto', 'system')""",
-                            (user["full_name"], user["id"], today_str, now_time),
-                        )
-                        db.commit()
-                        newly_marked = True
-                        with tracker_lock:
-                            attendance_events[int(uid)] = {
-                                "name": user["full_name"],
-                                "date": today_str,
-                                "time": now_time,
-                                "new": True,
-                                "ts": time.time(),
-                            }
-                        send_attendance_email(user["email"], user["full_name"], today_str, now_time, "auto")
-                    results.append(
-                        {
-                            "x": int(x),
-                            "y": int(y),
-                            "w": int(w),
-                            "h": int(h_box),
-                            "status": "verified",
-                            "label": f"{user['full_name']} [LIVE]",
+                    db.commit()
+                    newly_marked = True
+                    with tracker_lock:
+                        _cleanup_trackers()
+                        attendance_events[int(uid)] = {
                             "name": user["full_name"],
                             "date": today_str,
                             "time": now_time,
-                            "newly_marked": newly_marked,
+                            "new": True,
+                            "ts": time.time(),
                         }
-                    )
-                else:
-                    results.append(
-                        {
-                            "x": int(x),
-                            "y": int(y),
-                            "w": int(w),
-                            "h": int(h_box),
-                            "status": "blink",
-                            "label": f"{user['full_name']} — Blink to verify",
-                        }
-                    )
+                    send_attendance_email(user["email"], user["full_name"], today_str, now_time, "auto")
+                results.append(
+                    {
+                        "x": int(x),
+                        "y": int(y),
+                        "w": int(w),
+                        "h": int(h_box),
+                        "status": "verified",
+                        "label": f"{user['full_name']} ✓",
+                        "name": user["full_name"],
+                        "date": today_str,
+                        "time": now_time,
+                        "newly_marked": newly_marked,
+                    }
+                )
             else:
                 results.append(
                     {"x": int(x), "y": int(y), "w": int(w), "h": int(h_box), "status": "unknown", "label": "Unknown"}
